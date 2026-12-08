@@ -32,7 +32,6 @@
   <!-- ===================================================================== -->
   <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <!-- Identidad del proyecto -->
       <div class="flex flex-wrap items-center gap-2.5">
         <span class="inline-flex items-center gap-2 text-sm font-bold text-slate-900">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 ring-4 ring-emerald-100"></span>
@@ -43,18 +42,17 @@
         </span>
       </div>
 
-      <!-- Accesos rápidos a los dos módulos -->
       <nav class="flex flex-wrap items-center gap-2" aria-label="Navegación rápida de módulos">
         <a
-          href="index.html"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition"
+          href="mapa.html"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition whitespace-nowrap"
         >
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
           Explorador y Mapa
         </a>
         <a
-          href="regresion%20lineal.html"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition"
+          href="regresion.html"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition whitespace-nowrap"
         >
           <span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
           Regresión Lineal 3D
@@ -63,7 +61,6 @@
     </div>
   </header>
 
-  <!-- Contenedor principal -->
   <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
 
     <!-- =================================================================== -->
@@ -71,7 +68,6 @@
     <!-- =================================================================== -->
     <section class="space-y-6" aria-label="Presentación del proyecto">
       <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-6 sm:p-8 lg:p-10 relative overflow-hidden">
-        <!-- Detalles decorativos suaves -->
         <div class="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-emerald-50/70 blur-2xl pointer-events-none"></div>
         <div class="absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-indigo-50/70 blur-2xl pointer-events-none"></div>
 
@@ -92,7 +88,6 @@
         </div>
       </div>
 
-      <!-- 4 tarjetas KPI compactas -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <article class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 space-y-1">
           <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Muestra Analizada</p>
@@ -136,9 +131,8 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- TARJETA 1: EXPLORADOR GEOGRÁFICO Y DE PARÁMETROS (index.html) -->
+        <!-- TARJETA 1: EXPLORADOR GEOGRÁFICO Y DE PARÁMETROS (mapa.html) -->
         <article class="group bg-white border border-slate-200/80 hover:border-emerald-300 rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between overflow-hidden">
-          <!-- Franja superior temática -->
           <div class="h-1.5 w-full bg-emerald-600"></div>
 
           <div class="p-6 sm:p-7 space-y-5 flex-1 flex flex-col justify-between">
@@ -163,7 +157,6 @@
                 </p>
               </div>
 
-              <!-- Lista de funcionalidades -->
               <ul class="space-y-2.5 text-xs sm:text-sm text-slate-600 pt-1">
                 <li class="flex items-start gap-2.5">
                   <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -192,14 +185,13 @@
               </ul>
             </div>
 
-            <!-- Pie de tarjeta con archivo y botón -->
-            <div class="pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-slate-100 text-slate-500 border border-slate-200 self-start sm:self-auto">
-                Archivo: index.html
+            <div class="pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap">
+                Archivo: mapa.html
               </span>
               <a
-                href="index.html"
-                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] transition shadow-sm"
+                href="mapa.html"
+                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] transition shadow-sm whitespace-nowrap shrink-0"
               >
                 Entrar al Explorador y Mapa →
               </a>
@@ -207,9 +199,8 @@
           </div>
         </article>
 
-        <!-- TARJETA 2: LABORATORIO DE REGRESIÓN LINEAL 3D (regresion lineal.html) -->
+        <!-- TARJETA 2: LABORATORIO DE REGRESIÓN LINEAL 3D (regresion.html) -->
         <article class="group bg-white border border-slate-200/80 hover:border-indigo-300 rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between overflow-hidden">
-          <!-- Franja superior temática -->
           <div class="h-1.5 w-full bg-indigo-600"></div>
 
           <div class="p-6 sm:p-7 space-y-5 flex-1 flex flex-col justify-between">
@@ -234,7 +225,6 @@
                 </p>
               </div>
 
-              <!-- Lista de funcionalidades -->
               <ul class="space-y-2.5 text-xs sm:text-sm text-slate-600 pt-1">
                 <li class="flex items-start gap-2.5">
                   <svg class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -263,14 +253,13 @@
               </ul>
             </div>
 
-            <!-- Pie de tarjeta con archivo y botón -->
-            <div class="pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-slate-100 text-slate-500 border border-slate-200 self-start sm:self-auto">
-                Archivo: regresion lineal.html
+            <div class="pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap">
+                Archivo: regresion.html
               </span>
               <a
-                href="regresion%20lineal.html"
-                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] transition shadow-sm"
+                href="regresion.html"
+                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] transition shadow-sm whitespace-nowrap shrink-0"
               >
                 Entrar a Regresión Lineal 3D →
               </a>
@@ -291,7 +280,6 @@
         </p>
       </div>
 
-      <!-- 3 pasos horizontales -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         <article class="rounded-2xl bg-slate-50/80 border border-slate-200/80 p-5 space-y-2.5">
           <div class="flex items-center gap-2.5">
@@ -324,7 +312,6 @@
         </article>
       </div>
 
-      <!-- Tira de variables analizadas -->
       <div class="pt-5 border-t border-slate-100 space-y-2.5">
         <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Variables analizadas</p>
         <div class="flex flex-wrap gap-2">
@@ -355,7 +342,6 @@
           </p>
         </div>
 
-        <!-- Selector de ordenamiento -->
         <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 self-start md:self-auto" role="group" aria-label="Ordenar vista rápida de parroquias">
           <button
             type="button"
@@ -374,7 +360,6 @@
         </div>
       </div>
 
-      <!-- Tabla responsiva -->
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs sm:text-sm">
           <thead>
@@ -389,20 +374,17 @@
               <th class="py-3 px-4 font-bold text-right">RMSE</th>
             </tr>
           </thead>
-          <tbody id="quick-peek-tbody" class="divide-y divide-slate-100">
-            <!-- Filas renderizadas dinámicamente por JavaScript -->
-          </tbody>
+          <tbody id="quick-peek-tbody" class="divide-y divide-slate-100"></tbody>
         </table>
       </div>
 
-      <!-- Nota al pie de la tabla -->
       <div class="px-5 sm:px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
         <p>
           <strong class="text-slate-700">*</strong> Presencia de lotes extremos (macrolotes de 28,000 m² en San Joaquín y un lote de $2.62M en Ricaurte) evaluables en vivo con el recorte <strong>IQR</strong> dentro de la sección de Regresión Lineal.
         </p>
         <div class="flex items-center gap-3 shrink-0 font-semibold">
-          <a href="index.html" class="text-emerald-700 hover:text-emerald-800 hover:underline">Ver mapa →</a>
-          <a href="regresion%20lineal.html" class="text-indigo-700 hover:text-indigo-800 hover:underline">Ver modelos 3D →</a>
+          <a href="mapa.html" class="text-emerald-700 hover:text-emerald-800 hover:underline whitespace-nowrap">Ver mapa →</a>
+          <a href="regresion.html" class="text-indigo-700 hover:text-indigo-800 hover:underline whitespace-nowrap">Ver modelos 3D →</a>
         </div>
       </div>
     </section>
@@ -416,14 +398,14 @@
           Estudio Estadístico de Terrenos — Cuenca y Santa Isabel · Estadística Analítica
         </p>
         <p>
-          Mantén los tres archivos (<code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">inicio.html</code>, <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">index.html</code> y <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">regresion lineal.html</code>) dentro de la misma carpeta para que los enlaces locales funcionen sin interrupciones.
+          Estructura del repositorio: <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">index.html</code>, <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">mapa.html</code> y <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">regresion.html</code>.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <a href="index.html" class="px-3 py-1.5 rounded-xl font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
+        <a href="mapa.html" class="px-3 py-1.5 rounded-xl font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition whitespace-nowrap">
           Explorador y Mapa
         </a>
-        <a href="regresion%20lineal.html" class="px-3 py-1.5 rounded-xl font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition">
+        <a href="regresion.html" class="px-3 py-1.5 rounded-xl font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition whitespace-nowrap">
           Regresión Lineal 3D
         </a>
       </div>
@@ -431,13 +413,9 @@
 
   </main>
 
-  <!-- ===================================================================== -->
-  <!-- SCRIPT LIGERO PARA ORDENAR LA VISTA RÁPIDA DE LAS 7 PARROQUIAS        -->
-  <!-- ===================================================================== -->
   <script>
     'use strict';
 
-    // Resumen verificado de las 7 parroquias (195 terrenos reales depurados)
     const PARISH_SUMMARY = [
       { name: 'Santa Isabel', n: 30, avgM2: 43.64,  medM2: 40.36,  avgVal: 68451,  avgArea: 2479,  r2: 0.370, rmse: 39852,  hasOutlierNote: false, color: '#059669' },
       { name: 'Tarqui',       n: 30, avgM2: 45.87,  medM2: 35.67,  avgVal: 178369, avgArea: 11345, r2: 0.466, rmse: 124781, hasOutlierNote: false, color: '#0284c7' },
@@ -448,11 +426,8 @@
       { name: 'El Batán',     n: 20, avgM2: 741.19, medM2: 774.49, avgVal: 499650, avgArea: 922,   r2: 0.381, rmse: 482393, hasOutlierNote: false, color: '#e11d48' }
     ];
 
-    let currentSort = 'price'; // 'price' | 'r2'
+    let currentSort = 'price';
 
-    /**
-     * Formatea valores en dólares estadounidenses sin decimales o con 2 decimales.
-     */
     function formatUSD(value, decimals = 0) {
       return '$' + value.toLocaleString('en-US', {
         minimumFractionDigits: decimals,
@@ -460,24 +435,16 @@
       });
     }
 
-    /**
-     * Formatea cantidades enteras con separador de miles.
-     */
     function formatInt(value) {
       return value.toLocaleString('en-US', { maximumFractionDigits: 0 });
     }
 
-    /**
-     * Actualiza estilos activos de los botones de ordenamiento y encabezados de tabla.
-     */
     function updateSortUI() {
       document.querySelectorAll('.sort-btn').forEach((btn) => {
         const isActive = btn.getAttribute('data-sort') === currentSort;
-        if (isActive) {
-          btn.className = 'sort-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer bg-white text-slate-900 shadow-sm';
-        } else {
-          btn.className = 'sort-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-all cursor-pointer text-slate-600 hover:text-slate-900';
-        }
+        btn.className = isActive
+          ? 'sort-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer bg-white text-slate-900 shadow-sm'
+          : 'sort-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-all cursor-pointer text-slate-600 hover:text-slate-900';
       });
 
       const colAvg = document.getElementById('col-avgm2');
@@ -492,18 +459,13 @@
       }
     }
 
-    /**
-     * Renderiza la tabla resumen ordenada por precio promedio/m² (asc) o por R² (desc).
-     */
     function renderQuickPeekTable() {
       try {
         updateSortUI();
 
         const tbody = document.getElementById('quick-peek-tbody');
         const rows = PARISH_SUMMARY.slice().sort((a, b) => {
-          return currentSort === 'price'
-            ? a.avgM2 - b.avgM2
-            : b.r2 - a.r2;
+          return currentSort === 'price' ? a.avgM2 - b.avgM2 : b.r2 - a.r2;
         });
 
         tbody.innerHTML = rows.map((p, index) => {
@@ -512,7 +474,6 @@
             ? (currentSort === 'price' ? 'bg-emerald-50/40' : 'bg-indigo-50/40')
             : 'hover:bg-slate-50';
 
-          // Etiqueta de destaque según el criterio de orden activo
           let badgeHtml = '';
           if (currentSort === 'price' && p.name === 'Santa Isabel') {
             badgeHtml = '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Menor prom. $/m²</span>';
@@ -548,7 +509,6 @@
       }
     }
 
-    // Inicialización de eventos
     document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('.sort-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
