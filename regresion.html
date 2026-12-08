@@ -1,0 +1,1867 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorio de Regresión Lineal Simple — Precio vs. Extensión por Parroquia</title>
+
+  <!-- Tipografía Inter (Google Fonts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Plotly.js 2.35.2 (CDN) para gráficas 3D y 2D interactivas -->
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-emerald-100 selection:text-emerald-900">
+  <!-- Contenedor principal -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- =================================================================== -->
+    <!-- 1. ENCABEZADO, NAVEGACIÓN Y SELECTOR DE MODELO POR PARROQUIA        -->
+    <!-- =================================================================== -->
+    <header class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 sm:p-6 space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+              Estadística Analítica · Regresión Lineal Simple
+            </span>
+            <span id="sample-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+              Santa Isabel · m = 30 lotes
+            </span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+            Laboratorio de Regresión Lineal Simple — Precio vs. Extensión por Parroquia
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500">
+            Modelo matemático individual por parroquia (<code class="font-semibold text-slate-700">ŷ = θ₀ + θ₁·x</code>), superficie de costo 3D <code class="font-semibold text-slate-700">J(θ₀, θ₁)</code>, covarianza, Pearson, <code class="font-semibold text-slate-700">R²</code> y análisis de EMC por lote.
+          </p>
+        </div>
+
+        <!-- Enlace de retorno al mapa + botón restablecer óptimo -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <a
+            href="index.html"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition shadow-sm"
+          >
+            ← Volver al Mapa (index.html)
+          </a>
+          <button
+            id="btn-reset-header"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] transition shadow-sm cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Restablecer modelo óptimo
+          </button>
+        </div>
+      </div>
+
+      <!-- Selector de Parroquia + Filtro IQR -->
+      <div class="pt-4 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-2 flex-1">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Seleccionar Modelo por Parroquia</span>
+            <span class="text-[11px] text-slate-400">Modelar por parroquia evita mezclar mercados urbanos y rurales</span>
+          </div>
+          <div id="parish-chips" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 lg:self-end">
+          <label class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-amber-50/70 border border-amber-200 cursor-pointer select-none hover:bg-amber-50 transition">
+            <input id="toggle-iqr" type="checkbox" class="w-4 h-4 rounded accent-amber-600 cursor-pointer" />
+            <span>Excluir extremos (IQR en Metraje y Valor)</span>
+          </label>
+          <span id="iqr-excluded-pill" class="hidden px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300">
+            0 atípicos excluidos
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- 2. TARJETAS DEL MODELO MATEMÁTICO Y ESTADÍSTICOS CLAVE              -->
+    <!-- =================================================================== -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" aria-label="Métricas del modelo">
+      <!-- Tarjeta 1: Ecuación del Modelo Activo -->
+      <article class="bg-white border border-indigo-200/80 rounded-2xl shadow-sm p-5 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-20 h-20 bg-indigo-50 rounded-bl-full -mr-4 -mt-4 pointer-events-none"></div>
+        <div class="relative space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-indigo-700">Modelo Matemático</p>
+            <span id="mode-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+              Mínimo Óptimo OLS
+            </span>
+          </div>
+          <p id="kpi-equation" class="text-base sm:text-lg font-extrabold text-slate-900 tabular-nums leading-snug break-words">
+            ŷ = $0 + $0·x
+          </p>
+          <p id="kpi-equation-sub" class="text-xs text-slate-500">
+            θ₀ = intercepto base · θ₁ = $/m² marginal
+          </p>
+        </div>
+      </article>
+
+      <!-- Tarjeta 2: Función de Costo EMC = J(θ₀, θ₁) -->
+      <article class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Costo EMC = J(θ₀, θ₁)</p>
+          <span id="kpi-j-delta" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            En el mínimo
+          </span>
+        </div>
+        <p id="kpi-j-value" class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">—</p>
+        <div class="flex flex-wrap items-center justify-between gap-1 text-xs text-slate-500">
+          <span id="kpi-rmse-value" class="font-semibold text-slate-700">RMSE: —</span>
+          <span class="text-[11px] font-mono text-slate-400">Σ(ŷ−y)² / 2m</span>
+        </div>
+      </article>
+
+      <!-- Tarjeta 3: Covarianza Cov(x, y) -->
+      <article class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Covarianza Cov(x, y)</p>
+          <span id="kpi-cov-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            Relación directa +
+          </span>
+        </div>
+        <p id="kpi-cov-value" class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">—</p>
+        <p class="text-xs text-slate-500">
+          Cov poblacional: <span class="font-mono text-[11px] text-slate-600">(1/m)·Σ(x−x̄)(y−ȳ)</span>
+        </p>
+      </article>
+
+      <!-- Tarjeta 4: Pearson (r) y Determinación (R²) -->
+      <article class="bg-white border border-emerald-200/80 rounded-2xl shadow-sm p-5 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">Pearson (r) y R²</p>
+          <span id="kpi-r-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+            r = 0.0000
+          </span>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <p id="kpi-r2-value" class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">—</p>
+          <span id="kpi-r2-pct" class="text-xs font-semibold text-emerald-700">(0.0% varianza)</span>
+        </div>
+        <p id="kpi-r2-formula" class="text-[11px] text-slate-500 leading-tight">
+          R² = Σ(y_cal − ȳ)² / Σ(y_real − ȳ)²
+        </p>
+      </article>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 3. SECCIÓN A: SUPERFICIE 3D J(θ₀, θ₁) + CURVAS 2D Y SLIDERS         -->
+    <!-- =================================================================== -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5" aria-label="Superficie de costo 3D y cortes 2D">
+      <!-- Izquierda (7 columnas): Superficie 3D Interactiva -->
+      <div class="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 flex flex-col">
+        <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Superficie 3D de la Función de Costo J(θ₀, θ₁)</h2>
+            <p class="text-xs text-slate-500">
+              Arrastra para rotar el paraboloide 3D · Punto <span class="font-semibold text-emerald-700">verde</span>: mínimo óptimo (θ₀*, θ₁*) · Punto <span class="font-semibold text-rose-600">coral</span>: modelo actual.
+            </p>
+          </div>
+          <span class="inline-flex items-center px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+            Malla 35 × 35 · Plotly 3D
+          </span>
+        </div>
+
+        <div class="relative flex-1 min-h-[430px] sm:min-h-[500px] rounded-xl border border-slate-200/80 bg-slate-50/40 overflow-hidden">
+          <div id="plot-3d-cost" class="w-full h-full min-h-[430px] sm:min-h-[500px]"></div>
+        </div>
+      </div>
+
+      <!-- Derecha (5 columnas): Sliders de θ₀ y θ₁ + Parábolas 2D -->
+      <div class="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 flex flex-col justify-between gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Cortes 2D: J(θ₀) y J(θ₁)</h2>
+            <p class="text-xs text-slate-500">Desliza θ₀ o θ₁ para ver cómo sube el error al alejarse del fondo.</p>
+          </div>
+          <button
+            id="btn-go-optimal"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] transition shadow-sm cursor-pointer"
+          >
+            Ir al mínimo óptimo (θ₀*, θ₁*)
+          </button>
+        </div>
+
+        <!-- Bloque θ₀ -->
+        <div class="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="slider-theta0" class="text-xs font-bold text-slate-700">
+              θ₀ — Intercepto base (USD)
+            </label>
+            <span id="label-theta0" class="text-sm font-extrabold text-indigo-700 tabular-nums">$0</span>
+          </div>
+          <input
+            id="slider-theta0"
+            type="range"
+            class="w-full h-2.5 bg-slate-200 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-indigo-600 [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:cursor-grab [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-indigo-600 [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:shadow-md"
+          />
+          <div class="flex justify-between text-[10px] text-slate-400 tabular-nums">
+            <span id="theta0-min-lbl">—</span>
+            <span id="theta0-opt-lbl" class="font-semibold text-emerald-700">Óptimo: —</span>
+            <span id="theta0-max-lbl">—</span>
+          </div>
+          <div id="plot-2d-t0" class="w-full h-[165px]"></div>
+        </div>
+
+        <!-- Bloque θ₁ -->
+        <div class="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="slider-theta1" class="text-xs font-bold text-slate-700">
+              θ₁ — Pendiente marginal (USD / m²)
+            </label>
+            <span id="label-theta1" class="text-sm font-extrabold text-rose-600 tabular-nums">$0/m²</span>
+          </div>
+          <input
+            id="slider-theta1"
+            type="range"
+            class="w-full h-2.5 bg-slate-200 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-rose-600 [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:cursor-grab [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-rose-600 [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:shadow-md"
+          />
+          <div class="flex justify-between text-[10px] text-slate-400 tabular-nums">
+            <span id="theta1-min-lbl">—</span>
+            <span id="theta1-opt-lbl" class="font-semibold text-emerald-700">Óptimo: —</span>
+            <span id="theta1-max-lbl">—</span>
+          </div>
+          <div id="plot-2d-t1" class="w-full h-[165px]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. SECCIÓN B: REGRESIÓN 2D + BARRA CÍRCULO MÍN→MÁX + FICHA EMC      -->
+    <!-- =================================================================== -->
+    <section class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 sm:p-6 space-y-5" aria-label="Explorador de regresión y recorrido de terrenos">
+      <!-- Barra Interactiva de Recorrido de Terrenos (Mínimo -> Máximo) -->
+      <div class="rounded-2xl bg-gradient-to-r from-slate-50 via-indigo-50/40 to-emerald-50/40 border border-slate-200 p-4 sm:p-5 space-y-3.5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base font-extrabold text-slate-900">Barra de Recorrido de Terrenos (Mínimo → Máximo)</h2>
+              <span id="lot-position-pill" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-600 text-white tabular-nums">
+                Lote 1 de 30 · ID #168
+              </span>
+            </div>
+            <p class="text-xs text-slate-500">
+              Mueve el círculo para inspeccionar cada lote de la parroquia desde el menor hasta el mayor y revisar su error respecto al modelo.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="sort-mode-select" class="text-xs font-semibold text-slate-600">Recorrer por:</label>
+            <select
+              id="sort-mode-select"
+              class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 bg-white border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 cursor-pointer"
+            >
+              <option value="area_asc">Extensión (m²): Mín → Máx</option>
+              <option value="val_asc">Valor real ($): Mín → Máx</option>
+              <option value="emc_asc">Aporte al EMC: Mín → Máx</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Control del slider con círculo grande + botones Anterior / Siguiente -->
+        <div class="flex items-center gap-3">
+          <button
+            id="btn-prev-lot"
+            type="button"
+            class="px-3 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 active:scale-[0.98] transition shadow-sm cursor-pointer shrink-0"
+          >
+            ◀ Anterior
+          </button>
+
+          <div class="flex-1 space-y-1.5">
+            <input
+              id="slider-lot-walk"
+              type="range"
+              min="0"
+              max="29"
+              step="1"
+              value="0"
+              aria-label="Recorrer terrenos de mínimo a máximo"
+              class="w-full h-3.5 rounded-full appearance-none bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500 cursor-pointer shadow-inner [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-7 [&::-webkit-slider-thumb]:h-7 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-4 [&::-webkit-slider-thumb]:border-indigo-600 [&::-webkit-slider-thumb]:shadow-lg [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:active:cursor-grabbing [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-thumb]:w-7 [&::-moz-range-thumb]:h-7 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-4 [&::-moz-range-thumb]:border-indigo-600 [&::-moz-range-thumb]:shadow-lg [&::-moz-range-thumb]:cursor-grab"
+            />
+            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600 tabular-nums">
+              <span id="walk-min-label" class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200">Mín: —</span>
+              <span id="walk-mid-label" class="hidden sm:inline text-slate-400">Arrastra el círculo o haz clic en un punto del gráfico</span>
+              <span id="walk-max-label" class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-800 border border-rose-200">Máx: —</span>
+            </div>
+          </div>
+
+          <button
+            id="btn-next-lot"
+            type="button"
+            class="px-3 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 active:scale-[0.98] transition shadow-sm cursor-pointer shrink-0"
+          >
+            Siguiente ▶
+          </button>
+        </div>
+      </div>
+
+      <!-- Gráfico de Dispersión + Recta + Ficha Matemática del Lote -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <!-- Gráfico 2D de Regresión Lineal (7 columnas) -->
+        <div class="lg:col-span-7 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">Dispersión Extensión (x) vs. Valor (y), Recta del Modelo y Media ȳ</h3>
+              <p class="text-xs text-slate-500">Haz clic en cualquier terreno para enfocarlo y ver su cálculo de EMC a la derecha.</p>
+            </div>
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-200 cursor-pointer select-none">
+              <input id="toggle-residuals" type="checkbox" checked class="w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+              Mostrar líneas de error
+            </label>
+          </div>
+          <div class="flex-1 min-h-[390px] sm:min-h-[430px] rounded-xl border border-slate-200/80 overflow-hidden bg-white">
+            <div id="plot-2d-regression" class="w-full h-full min-h-[390px] sm:min-h-[430px]"></div>
+          </div>
+        </div>
+
+        <!-- Ficha Matemática del Terreno Seleccionado (5 columnas) -->
+        <aside class="lg:col-span-5 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-4">
+            <!-- Cabecera de la ficha -->
+            <div class="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Ficha Matemática del Terreno</p>
+                <h3 id="lot-card-title" class="text-lg font-extrabold text-slate-900 mt-0.5">Lote #—</h3>
+              </div>
+              <span id="lot-card-status" class="px-2.5 py-1 rounded-xl text-[11px] font-bold border text-center">
+                —
+              </span>
+            </div>
+
+            <!-- Badges de atributos -->
+            <div id="lot-card-badges" class="flex flex-wrap gap-1.5"></div>
+
+            <!-- Valores reales -->
+            <div class="grid grid-cols-3 gap-2">
+              <div class="bg-white rounded-xl border border-slate-200 p-2.5">
+                <p class="text-[10px] font-semibold uppercase text-slate-400">Extensión (xᵢ)</p>
+                <p id="lot-card-x" class="text-sm font-extrabold text-slate-900 tabular-nums mt-0.5">—</p>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-2.5">
+                <p class="text-[10px] font-semibold uppercase text-slate-400">Valor real (y)</p>
+                <p id="lot-card-y" class="text-sm font-extrabold text-slate-900 tabular-nums mt-0.5">—</p>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-2.5">
+                <p class="text-[10px] font-semibold uppercase text-slate-400">Real $/m²</p>
+                <p id="lot-card-pm2" class="text-sm font-extrabold text-slate-900 tabular-nums mt-0.5">—</p>
+              </div>
+            </div>
+
+            <!-- Sustitución numérica del modelo -->
+            <div class="bg-white rounded-xl border border-indigo-200/80 p-3.5 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-indigo-700">Predicción del modelo (ŷᵢ = θ₀ + θ₁·xᵢ)</span>
+                <span id="lot-card-yhat" class="text-base font-extrabold text-indigo-900 tabular-nums">—</span>
+              </div>
+              <p id="lot-card-formula" class="text-[11px] font-mono text-slate-600 bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-200/70 break-words">
+                ŷᵢ = —
+              </p>
+            </div>
+
+            <!-- Residuo -->
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-bold text-slate-700">Residuo (y_real − ŷᵢ)</p>
+                <p id="lot-card-resid-desc" class="text-[11px] text-slate-500 mt-0.5">—</p>
+              </div>
+              <p id="lot-card-resid" class="text-base sm:text-lg font-extrabold tabular-nums shrink-0">—</p>
+            </div>
+
+            <!-- Aporte individual al EMC -->
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <p class="text-xs font-bold text-slate-700">Aporte individual al EMC</p>
+                  <p class="text-[10px] font-mono text-slate-400">(ŷᵢ − y_real)² / (2m)</p>
+                </div>
+                <div class="text-right">
+                  <p id="lot-card-emc" class="text-sm font-extrabold text-slate-900 tabular-nums">—</p>
+                  <p id="lot-card-emc-pct" class="text-[11px] font-bold text-indigo-700 tabular-nums">0.00% del J total</p>
+                </div>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
+                <div id="lot-card-emc-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            La suma de los aportes individuales de todos los lotes de la parroquia equivale exactamente al costo total <strong class="text-slate-600">J(θ₀, θ₁)</strong>.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 5. SECCIÓN C: COMPARATIVA DE LOS 7 MODELOS + TABLA EMC + ANÁLISIS   -->
+    <!-- =================================================================== -->
+    <section class="space-y-5" aria-label="Comparativa de modelos e interpretación">
+      <!-- Cuadro de Interpretación Dinámica -->
+      <div class="bg-white border-l-4 border-l-indigo-600 border border-slate-200/80 rounded-2xl shadow-sm p-5 sm:p-6">
+        <div class="flex items-start gap-3.5">
+          <div class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0 mt-0.5">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div class="space-y-1.5 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base font-bold text-slate-900">Interpretación Estadística Dinámica</h2>
+              <span id="interp-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                Santa Isabel
+              </span>
+            </div>
+            <p id="dynamic-interpretation" class="text-sm text-slate-700 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabla Comparativa de las 7 Parroquias -->
+      <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+        <div class="p-5 pb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Comparativa de Modelos por Parroquia (¿Cuál modela mejor Precio vs. Extensión?)</h2>
+            <p class="text-xs text-slate-500">Ordenada de mayor a menor R² · Haz clic en cualquier fila para cargar su superficie 3D y sus lotes.</p>
+          </div>
+          <span id="comp-iqr-pill" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+            Todos los datos (sin recorte IQR)
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase tracking-wider">
+                <th class="py-3 px-4 font-bold">Parroquia</th>
+                <th class="py-3 px-2.5 font-bold text-right">n</th>
+                <th class="py-3 px-3 font-bold">Ecuación (ŷ = θ₀ + θ₁·x)</th>
+                <th class="py-3 px-3 font-bold text-right">Cov(x, y)</th>
+                <th class="py-3 px-3 font-bold text-right">r (Pearson)</th>
+                <th class="py-3 px-3 font-bold text-right">R²</th>
+                <th class="py-3 px-3 font-bold text-right">J_min (EMC)</th>
+                <th class="py-3 px-4 font-bold text-right">RMSE ($)</th>
+              </tr>
+            </thead>
+            <tbody id="parish-comparison-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tabla Detallada de EMC Dato por Dato -->
+      <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+        <div class="p-5 pb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100">
+          <div>
+            <h2 id="emc-table-title" class="text-base font-bold text-slate-900">Desglose de EMC Dato por Dato — Santa Isabel</h2>
+            <p class="text-xs text-slate-500">Mismo orden que la barra superior (Mínimo → Máximo) · Haz clic en una fila para mover el círculo hacia ese lote.</p>
+          </div>
+          <span id="emc-table-total-pill" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 tabular-nums">
+            Σ Aporte EMC = J(θ₀, θ₁)
+          </span>
+        </div>
+
+        <div class="overflow-x-auto max-h-[460px] overflow-y-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="sticky top-0 z-10 bg-slate-50 shadow-sm">
+              <tr class="text-slate-600 border-b border-slate-200 text-xs uppercase tracking-wider">
+                <th class="py-3 px-3 font-bold text-center">#</th>
+                <th class="py-3 px-3 font-bold">ID</th>
+                <th class="py-3 px-3 font-bold text-right">Metraje (x)</th>
+                <th class="py-3 px-3 font-bold text-right">Valor Real (y)</th>
+                <th class="py-3 px-3 font-bold text-right">Modelo (ŷ)</th>
+                <th class="py-3 px-3 font-bold text-right">Residuo (y − ŷ)</th>
+                <th class="py-3 px-3 font-bold text-right">Aporte EMC</th>
+                <th class="py-3 px-3 font-bold text-right">% del J</th>
+                <th class="py-3 px-4 font-bold">Estado</th>
+              </tr>
+            </thead>
+            <tbody id="emc-lots-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pie de página -->
+    <footer class="text-center text-xs text-slate-400 pt-2 pb-4">
+      Laboratorio de Regresión Lineal Simple · Cuenca y Santa Isabel (Azuay, Ecuador) · 195 terrenos reales (TERRENOSFINAL4.xlsx)
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MOTOR MATEMÁTICO OLS, SUPERFICIE 3D PLOTLY Y SINCRONIZACIÓN EN VIVO   -->
+  <!-- ===================================================================== -->
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // 1. DATOS REALES EXACTOS (TERRENOSFINAL4.xlsx — 195 REGISTROS)
+    // =========================================================================
+    const PARROQUIAS = [
+      "Santa Isabel",
+      "Tarqui",
+      "El Valle",
+      "Turi",
+      "San Joaquin",
+      "Ricaurte",
+      "El Batan"
+    ];
+
+    const PARROQUIA_LABELS = {
+      "Santa Isabel": "Santa Isabel",
+      "Tarqui": "Tarqui",
+      "El Valle": "El Valle",
+      "Turi": "Turi",
+      "San Joaquin": "San Joaquín",
+      "Ricaurte": "Ricaurte",
+      "El Batan": "El Batán"
+    };
+
+    const PARROQUIA_COLORS = {
+      "Santa Isabel": "#059669",
+      "Tarqui": "#0284c7",
+      "El Valle": "#7c3aed",
+      "Turi": "#d97706",
+      "San Joaquin": "#f97316",
+      "Ricaurte": "#db2777",
+      "El Batan": "#e11d48",
+      "GLOBAL": "#475569"
+    };
+
+    // Formato: [id, p_idx, metraje (x), valor (y), urbano(1/0), alcantarillado(1/0), servicios(1/0), plano(1/0)]
+    const RAW_DATA = [
+      [1,1,3485,169000,0,1,1,1],[2,1,1333,95000,0,1,1,0],[3,1,4243,45000,0,0,1,0],[4,1,1000,63900,0,0,1,0],[5,1,160,13500,0,1,1,0],[6,1,1860,55000,0,1,1,0],[7,1,3000,150000,0,1,0,0],[8,1,5454,165000,0,0,1,0],[9,1,1600,192000,0,0,1,0],[10,1,1431,78000,0,1,1,1],[11,1,1000,90000,0,1,1,1],[12,1,9500,330000,0,1,1,1],[13,1,6428,152675,0,1,1,1],[14,1,2256,82000,0,1,1,1],[15,1,1841,82000,0,1,1,0],[16,1,10000,330000,0,1,1,1],[17,1,9000,35000,0,1,1,1],[18,1,1333,105000,0,1,1,0],[19,1,674,119000,0,1,1,1],[20,1,18000,630000,0,1,1,1],[21,1,3226,175000,0,1,1,1],[22,1,1200,78000,0,1,1,0],[23,1,1000,75000,0,1,1,1],[24,1,26000,350000,0,1,1,1],[25,1,21000,220000,0,1,1,1],[26,1,20000,250000,0,1,1,0],[27,1,9000,35000,0,1,1,1],[28,1,82000,269000,0,1,1,0],[29,1,80000,800000,0,1,1,0],[30,1,13333,117000,0,1,1,1],[31,5,4700,168000,0,1,1,0],[32,5,710,135000,0,1,1,1],[33,5,357,67500,1,1,1,1],[34,5,1400,174000,0,0,0,0],[35,5,1640,2620400,0,1,1,1],[36,5,430,185000,1,1,1,1],[37,5,3231,115000,0,0,0,0],[38,5,253,73000,1,1,1,1],[39,5,669,74000,0,0,1,1],[40,5,2536,135000,0,0,0,1],[41,4,406,128000,0,1,1,1],[42,4,1000,168000,0,1,1,0],[43,4,1000,280000,0,1,1,1],[44,4,1306,198000,0,1,1,0],[45,4,1740,97000,0,0,0,0],[46,4,765,42000,0,1,1,1],[47,4,1592,92520,0,0,1,0],[48,4,2400,138000,0,0,1,0],[49,4,710.3,42378,0,1,1,1],[50,4,2100,120000,0,1,1,0],[51,4,1250,181250,0,1,1,1],[52,4,1015,147175,0,1,1,0],[53,4,1000,145000,0,1,1,1],[54,4,1050,152250,0,1,1,0],[55,4,835,121075,0,1,1,0],[56,4,1436,398500,0,1,1,1],[57,4,1661,260000,0,1,1,1],[58,4,980,160000,0,1,1,0],[59,4,1452,320000,0,1,1,1],[60,4,706,285000,0,1,1,1],[61,4,602,128000,0,1,1,0],[62,4,28000,7700000,0,1,1,1],[63,4,28000,4100000,0,1,1,1],[64,4,975,175000,0,1,1,1],[65,4,2900,680000,0,1,1,1],[66,4,1100,140000,0,1,1,0],[67,4,650,169000,0,1,0,1],[68,4,2000,250000,0,0,0,1],[69,4,671,148000,0,1,1,1],[70,4,1000,180000,0,0,0,1],[71,5,9000,290000,0,1,1,0],[72,5,7743,1160000,0,1,1,1],[73,5,941,175000,1,1,1,1],[74,5,1600,118000,0,0,0,1],[75,5,340.74,140000,1,1,1,1],[76,5,2200,450000,0,0,0,0],[77,5,941,175000,0,1,1,1],[78,5,1500,220000,0,0,0,0],[79,5,5724,890000,0,0,0,0],[80,5,733,150000,0,1,1,1],[81,5,2774.3,411500,0,0,0,0],[82,6,2940,2940000,1,1,1,1],[83,6,968,185000,1,1,1,1],[84,6,404,225000,1,1,1,0],[85,6,700,685000,1,1,1,1],[86,6,4495,900000,1,1,1,1],[87,5,7743,1100000,0,1,1,1],[88,5,1601,320000,0,0,1,1],[89,5,2532,700000,0,0,1,1],[90,5,1600,225000,0,1,1,1],[91,5,240,49000,0,1,1,1],[92,5,1300,390000,0,1,1,1],[93,5,9500,290000,0,1,1,1],[94,5,2301,655000,0,1,1,1],[95,5,1929,90000,0,0,0,0],[96,6,150,195000,1,1,1,1],[97,6,152,143000,1,1,1,1],[98,6,147,135000,1,1,1,1],[99,6,985,1000000,1,1,0,1],[100,6,396,380000,1,1,1,1],[101,2,950,238000,0,1,1,1],[102,2,1980,157000,0,1,1,0],[103,2,676,67000,0,0,0,0],[104,2,496,62000,0,1,1,0],[105,2,2307.54,148000,0,1,1,0],[106,2,1608.33,67000,0,1,1,0],[107,2,3098,240000,0,1,1,1],[108,2,1553.09,105000,0,1,1,0],[109,2,560,45000,0,1,1,0],[110,2,2870,220000,0,1,0,0],[111,2,625,78000,0,1,1,1],[112,2,1047,48000,0,1,1,0],[113,2,17946,89000,0,0,0,0],[114,2,4300,320000,0,1,1,0],[115,2,1381,53000,0,1,1,1],[116,2,1700,120000,0,0,0,1],[117,2,8800,530000,0,1,1,1],[118,2,1370,110000,0,1,1,1],[119,2,1560,120000,0,0,0,0],[120,2,1980,178200,0,1,1,1],[121,2,1608,67000,0,1,1,1],[122,2,983.32,79900,0,0,0,0],[123,2,520,48500,0,1,1,0],[124,2,644,79990,0,0,1,0],[125,2,215,9900,0,1,1,0],[126,2,6501.21,360000,0,1,1,1],[127,2,1320,105000,0,1,0,1],[128,2,1685,60770,0,1,1,0],[129,2,2000,175000,0,1,1,0],[130,2,983.23,79900,0,0,1,0],[131,6,1305,650000,1,1,1,1],[132,6,985,270000,1,0,0,1],[133,6,318,470000,1,1,1,1],[134,6,210,161000,1,0,0,1],[135,6,294,230000,1,1,1,1],[136,4,453,180000,1,1,1,0],[137,4,350,130000,1,1,1,1],[138,4,4495,900000,1,1,1,1],[139,4,570,295000,1,1,1,1],[140,4,1800,52000,1,1,1,1],[141,6,570,295000,1,1,0,1],[142,6,432,125000,1,1,1,1],[143,6,2468,475000,0,0,0,1],[144,6,246,179000,1,1,1,1],[145,6,283,350000,1,1,1,1],[146,3,1600,192000,0,1,0,0],[147,3,6920,400000,0,0,1,0],[148,3,5600,550000,1,0,0,0],[149,3,240,20000,1,0,0,1],[150,3,246.25,38000,0,0,1,1],[151,3,375,30000,0,0,0,0],[152,3,1749,310000,0,0,0,0],[153,3,462,20000,1,1,1,1],[154,3,1500,42000,0,1,1,1],[155,3,1900,35000,0,0,0,0],[156,3,766,160000,0,1,1,1],[157,3,224,28500,0,0,1,0],[158,3,2812,450000,0,0,1,0],[159,3,670,52000,0,0,1,0],[160,3,240,20000,0,0,1,0],[161,3,5000,250000,0,0,1,1],[162,3,769.88,84000,0,1,1,1],[163,3,598.94,164000,0,0,0,1],[164,3,1800,640000,0,0,1,1],[165,3,293,75000,0,0,0,0],[166,0,213,16036,0,1,1,0],[167,0,315,20265,0,1,1,0],[168,0,207,20265,0,1,1,0],[169,0,1230.4,25000,0,0,0,0],[170,0,336,25200,0,1,1,0],[171,0,345,25939,0,1,1,1],[172,0,345,26483,0,1,1,1],[173,0,361,27097,0,1,1,1],[174,0,454,34056,0,1,1,1],[175,0,958,45000,0,0,1,1],[176,0,1247,47000,0,1,1,0],[177,0,1060,47697,0,0,1,1],[178,0,2758,48000,0,0,1,0],[179,0,4200,48500,0,0,1,0],[180,0,3517,59789,0,0,1,0],[181,0,4005,56070,0,1,1,1],[182,0,1956,58960,0,0,1,0],[183,0,2500,75000,0,1,1,0],[184,0,2522,75664,0,1,1,1],[185,0,1766,76000,0,0,1,1],[186,0,1597,130000,0,0,1,1],[187,0,1969,118146,0,0,0,1],[188,0,9691,115000,0,0,0,0],[189,0,5000,90000,0,0,0,1],[190,0,3009,144990,0,0,1,1],[191,0,4200,48500,0,1,1,0],[192,0,6660,150000,0,0,0,0],[193,0,5000,90000,0,0,0,1],[194,0,1956,58860,0,0,0,1],[195,0,5000,250000,0,0,1,1]
+    ];
+
+    // Normalizar los 195 terrenos en objetos tipados
+    const DATASET = RAW_DATA.map(([id, pIdx, x, y, urbano, alcantarillado, servicios, plano]) => {
+      const parroquia = PARROQUIAS[pIdx];
+      return {
+        id,
+        parroquia,
+        parroquiaLabel: PARROQUIA_LABELS[parroquia],
+        x, // Extensión (m²)
+        y, // Valor real (USD)
+        pm2: x > 0 ? y / x : 0,
+        urbano,
+        alcantarillado,
+        servicios,
+        plano
+      };
+    });
+
+    // =========================================================================
+    // 2. ESTADO REACTIVO Y CACHÉ DE SUPERFICIE 3D / CÁMARA
+    // =========================================================================
+    const state = {
+      parish: 'Santa Isabel', // Por defecto inicia en Santa Isabel
+      excludeIQR: false,      // Excluir extremos por IQR en Metraje y Valor
+      theta0: 0,              // Intercepto actual (puede ser óptimo o manual)
+      theta1: 0,              // Pendiente actual (puede ser óptima o manual)
+      sortMode: 'area_asc',   // 'area_asc' | 'val_asc' | 'emc_asc'
+      walkIndex: 0,           // Índice del lote en la barra Mín -> Máx
+      showResiduals: true     // Mostrar líneas verticales de error
+    };
+
+    // Caché del modelo activo y su malla 3D para evitar recomputar 1225 puntos en cada movimiento de slider
+    let activeModel = null;
+    let activeSurfaceCache = null;
+    let saved3DCamera = {
+      eye: { x: 1.55, y: -1.55, z: 1.05 },
+      center: { x: 0, y: 0, z: -0.08 }
+    };
+    let cameraListenerAttached = false;
+    let regressionClickAttached = false;
+
+    // =========================================================================
+    // 3. UTILIDADES DE FORMATO NUMÉRICO Y ESTADÍSTICO
+    // =========================================================================
+    function fmtUSD(val, decimals = 0) {
+      if (!Number.isFinite(val)) return '—';
+      const sign = val < 0 ? '−$' : '$';
+      return sign + Math.abs(val).toLocaleString('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function fmtNum(val, decimals = 0) {
+      if (!Number.isFinite(val)) return '—';
+      return val.toLocaleString('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    /**
+     * Formatea números grandes en notación científica limpia con superíndices (ej. 6.72 × 10⁷).
+     */
+    function fmtSci(val) {
+      if (!Number.isFinite(val)) return '—';
+      if (val === 0) return '0';
+      const abs = Math.abs(val);
+      if (abs >= 1e6 || (abs > 0 && abs < 1e-2)) {
+        const exp = Math.floor(Math.log10(abs));
+        const mantissa = val / Math.pow(10, exp);
+        const supMap = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+        const sup = String(exp).split('').map((c) => supMap[c] || c).join('');
+        return `${mantissa.toFixed(2)} × 10${sup}`;
+      }
+      return val.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+
+    function fmtEquation(t0, t1) {
+      const t0Str = fmtUSD(t0, 2);
+      const sign1 = t1 >= 0 ? ' + ' : ' − ';
+      const t1Str = '$' + Math.abs(t1).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return `ŷ = ${t0Str}${sign1}${t1Str}·x`;
+    }
+
+    /**
+     * Cuantil por interpolación lineal (equivalente a quantile() tipo 7 en R).
+     */
+    function calcQuantile(sortedArr, p) {
+      const n = sortedArr.length;
+      if (n === 0) return 0;
+      if (n === 1) return sortedArr[0];
+      const pos = (n - 1) * p;
+      const base = Math.floor(pos);
+      const rest = pos - base;
+      if (sortedArr[base + 1] !== undefined) {
+        return sortedArr[base] + rest * (sortedArr[base + 1] - sortedArr[base]);
+      }
+      return sortedArr[base];
+    }
+
+    /**
+     * Obtiene los lotes de una parroquia (o GLOBAL) aplicando opcionalmente filtro IQR en x e y.
+     */
+    function getSubset(parishKey, excludeIQR) {
+      const raw = parishKey === 'GLOBAL'
+        ? DATASET.slice()
+        : DATASET.filter((d) => d.parroquia === parishKey);
+
+      if (!excludeIQR || raw.length < 4) {
+        return { rows: raw, excludedCount: 0, totalCount: raw.length };
+      }
+
+      const xs = raw.map((d) => d.x).sort((a, b) => a - b);
+      const ys = raw.map((d) => d.y).sort((a, b) => a - b);
+
+      const q1X = calcQuantile(xs, 0.25);
+      const q3X = calcQuantile(xs, 0.75);
+      const iqrX = q3X - q1X;
+      const liX = q1X - 1.5 * iqrX;
+      const lsX = q3X + 1.5 * iqrX;
+
+      const q1Y = calcQuantile(ys, 0.25);
+      const q3Y = calcQuantile(ys, 0.75);
+      const iqrY = q3Y - q1Y;
+      const liY = q1Y - 1.5 * iqrY;
+      const lsY = q3Y + 1.5 * iqrY;
+
+      const filtered = raw.filter(
+        (d) => d.x >= liX && d.x <= lsX && d.y >= liY && d.y <= lsY
+      );
+
+      // Protección: garantizar al menos 2 puntos para regresión válida
+      if (filtered.length < 2) {
+        return { rows: raw, excludedCount: 0, totalCount: raw.length };
+      }
+
+      return {
+        rows: filtered,
+        excludedCount: raw.length - filtered.length,
+        totalCount: raw.length
+      };
+    }
+
+    // =========================================================================
+    // 4. MOTOR MATEMÁTICO DE REGRESIÓN LINEAL SIMPLE Y COSTO J(θ₀, θ₁)
+    // =========================================================================
+    /**
+     * Evalúa exactamente J(θ₀, θ₁) = (1 / 2m) * Σ (θ₀ + θ₁·xᵢ − yᵢ)²
+     */
+    function computeCostJ(rows, t0, t1) {
+      const m = rows.length;
+      if (m === 0) return 0;
+      let sumSq = 0;
+      for (let i = 0; i < m; i++) {
+        const diff = (t0 + t1 * rows[i].x) - rows[i].y;
+        sumSq += diff * diff;
+      }
+      return sumSq / (2 * m);
+    }
+
+    /**
+     * Ajusta el modelo OLS óptimo (θ₀*, θ₁*), Covarianza poblacional, Pearson r, R² (fórmula del pizarrón) y rangos de exploración.
+     */
+    function fitOLSModel(parishKey, excludeIQR) {
+      const { rows, excludedCount, totalCount } = getSubset(parishKey, excludeIQR);
+      const m = rows.length;
+
+      if (m < 2) {
+        return {
+          parishKey,
+          label: parishKey === 'GLOBAL' ? 'Global (195 lotes)' : PARROQUIA_LABELS[parishKey],
+          rows, m, excludedCount, totalCount,
+          meanX: 0, meanY: 0, cov: 0, varX: 0, varY: 0,
+          optT0: 0, optT1: 0, r: 0, r2: 0, jMin: 0, rmseMin: 0,
+          t0Min: -10000, t0Max: 10000, t1Min: -10, t1Max: 10
+        };
+      }
+
+      let sumX = 0, sumY = 0, sumX2 = 0;
+      for (let i = 0; i < m; i++) {
+        sumX += rows[i].x;
+        sumY += rows[i].y;
+        sumX2 += rows[i].x * rows[i].x;
+      }
+      const meanX = sumX / m;
+      const meanY = sumY / m;
+      const rmsX = Math.sqrt(sumX2 / m) || 1;
+
+      let sumDX2 = 0, sumDY2 = 0, sumDXDY = 0;
+      for (let i = 0; i < m; i++) {
+        const dx = rows[i].x - meanX;
+        const dy = rows[i].y - meanY;
+        sumDX2 += dx * dx;
+        sumDY2 += dy * dy;
+        sumDXDY += dx * dy;
+      }
+
+      // Covarianza poblacional (1/m)·Σ(x-x̄)(y-ȳ) — coincide con Hoja4 (1.851e9 en Global)
+      const cov = sumDXDY / m;
+      const varX = sumDX2 / m;
+      const varY = sumDY2 / m;
+
+      const optT1 = varX > 0 ? cov / varX : 0;
+      const optT0 = meanY - optT1 * meanX;
+      const r = (varX > 0 && varY > 0) ? cov / Math.sqrt(varX * varY) : 0;
+
+      // R² exactamente como en la pizarra: Σ(y_cal - ȳ)² / Σ(y_real - ȳ)²
+      let ssr = 0;
+      for (let i = 0; i < m; i++) {
+        const yCal = optT0 + optT1 * rows[i].x;
+        const dCal = yCal - meanY;
+        ssr += dCal * dCal;
+      }
+      const r2 = sumDY2 > 0 ? ssr / sumDY2 : 0;
+
+      const jMin = computeCostJ(rows, optT0, optT1);
+      const rmseMin = Math.sqrt(2 * jMin);
+
+      // Rangos simétricos balanceados alrededor de (θ₀*, θ₁*) para un tazón 3D claro
+      const span0 = Math.max(rmseMin * 1.6, Math.abs(optT0) * 0.85, 20000);
+      const span1 = Math.max((rmseMin * 1.6) / rmsX, Math.abs(optT1) * 1.25, 8);
+
+      return {
+        parishKey,
+        label: parishKey === 'GLOBAL' ? 'Global (195 lotes)' : PARROQUIA_LABELS[parishKey],
+        rows,
+        m,
+        excludedCount,
+        totalCount,
+        meanX,
+        meanY,
+        cov,
+        varX,
+        varY,
+        sumDY2,
+        optT0,
+        optT1,
+        r,
+        r2,
+        jMin,
+        rmseMin,
+        t0Min: optT0 - span0,
+        t0Max: optT0 + span0,
+        t1Min: optT1 - span1,
+        t1Max: optT1 + span1
+      };
+    }
+
+    /**
+     * Genera y cachea la malla 35x35 de la superficie J(θ₀, θ₁) para el modelo activo.
+     */
+    function buildSurfaceGrid(model) {
+      const N = 35;
+      const t0Vals = [];
+      const t1Vals = [];
+      for (let i = 0; i < N; i++) {
+        const frac = i / (N - 1);
+        t0Vals.push(model.t0Min + frac * (model.t0Max - model.t0Min));
+        t1Vals.push(model.t1Min + frac * (model.t1Max - model.t1Min));
+      }
+
+      // En Plotly surface, z[row][col] corresponde a (y = t1Vals[row], x = t0Vals[col])
+      const zMatrix = [];
+      for (let r = 0; r < N; r++) {
+        const rowZ = [];
+        const t1 = t1Vals[r];
+        for (let c = 0; c < N; c++) {
+          rowZ.push(computeCostJ(model.rows, t0Vals[c], t1));
+        }
+        zMatrix.push(rowZ);
+      }
+
+      return { t0Vals, t1Vals, zMatrix };
+    }
+
+    function isAtOptimal() {
+      if (!activeModel) return true;
+      const tol0 = Math.max(1, (activeModel.t0Max - activeModel.t0Min) * 0.002);
+      const tol1 = Math.max(0.01, (activeModel.t1Max - activeModel.t1Min) * 0.002);
+      return Math.abs(state.theta0 - activeModel.optT0) <= tol0 &&
+             Math.abs(state.theta1 - activeModel.optT1) <= tol1;
+    }
+
+    /**
+     * Calcula los estadísticos individuales por lote y ordena según el criterio de la barra Mín -> Máx.
+     */
+    function getOrderedLotsWithEMC() {
+      const rows = activeModel.rows;
+      const m = rows.length;
+      const totalJ = computeCostJ(rows, state.theta0, state.theta1);
+
+      const enriched = rows.map((lot) => {
+        const yHat = state.theta0 + state.theta1 * lot.x;
+        const resid = lot.y - yHat; // y_real - y_cal
+        const emcContrib = m > 0 ? (resid * resid) / (2 * m) : 0;
+        const emcPct = totalJ > 0 ? (emcContrib / totalJ) * 100 : 0;
+        return {
+          ...lot,
+          yHat,
+          resid,
+          emcContrib,
+          emcPct
+        };
+      });
+
+      if (state.sortMode === 'val_asc') {
+        enriched.sort((a, b) => a.y - b.y || a.id - b.id);
+      } else if (state.sortMode === 'emc_asc') {
+        enriched.sort((a, b) => a.emcContrib - b.emcContrib || a.id - b.id);
+      } else {
+        enriched.sort((a, b) => a.x - b.x || a.id - b.id);
+      }
+
+      return { ordered: enriched, totalJ };
+    }
+
+    // =========================================================================
+    // 5. RENDERIZADO DE CONTROLES SUPERIORES Y TARJETAS KPI
+    // =========================================================================
+    function renderParishChips() {
+      const container = document.getElementById('parish-chips');
+      const items = PARROQUIAS.map((key) => ({
+        key,
+        label: PARROQUIA_LABELS[key],
+        isGlobal: false
+      }));
+      items.push({
+        key: 'GLOBAL',
+        label: 'Global (195 lotes — referencia)',
+        isGlobal: true
+      });
+
+      container.innerHTML = items.map((item) => {
+        const active = state.parish === item.key;
+        let cls = '';
+        if (active) {
+          cls = item.isGlobal
+            ? 'bg-slate-800 text-white border-slate-800 shadow-sm'
+            : 'bg-indigo-600 text-white border-indigo-600 shadow-sm';
+        } else {
+          cls = item.isGlobal
+            ? 'bg-slate-100 text-slate-600 border-dashed border-slate-300 hover:bg-slate-200 hover:text-slate-800'
+            : 'bg-white text-slate-700 border-slate-200 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-800';
+        }
+        return `
+          <button
+            type="button"
+            data-parish="${item.key}"
+            class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer ${cls}"
+          >
+            ${item.label}
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('button[data-parish]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectParish(btn.getAttribute('data-parish'));
+        });
+      });
+    }
+
+    function updateHeaderAndKPIs(currentJ) {
+      const m = activeModel;
+      const optimal = isAtOptimal();
+      const currentRMSE = Math.sqrt(2 * currentJ);
+
+      // Badges de cabecera
+      const sampleBadge = document.getElementById('sample-badge');
+      sampleBadge.textContent = `${m.label} · m = ${m.m} lotes`;
+
+      const iqrPill = document.getElementById('iqr-excluded-pill');
+      if (state.excludeIQR && m.excludedCount > 0) {
+        iqrPill.textContent = `${m.excludedCount} ${m.excludedCount === 1 ? 'extremo excluido' : 'extremos excluidos'} (de ${m.totalCount})`;
+        iqrPill.classList.remove('hidden');
+      } else {
+        iqrPill.classList.add('hidden');
+      }
+
+      // Tarjeta 1: Ecuación
+      const modeBadge = document.getElementById('mode-badge');
+      if (optimal) {
+        modeBadge.textContent = 'Mínimo Óptimo OLS';
+        modeBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
+      } else {
+        modeBadge.textContent = 'Exploración Manual';
+        modeBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200';
+      }
+      document.getElementById('kpi-equation').textContent = fmtEquation(state.theta0, state.theta1);
+      document.getElementById('kpi-equation-sub').textContent =
+        `θ₀ = ${fmtUSD(state.theta0, 0)} base · θ₁ = ${fmtUSD(state.theta1, 2)}/m²`;
+
+      // Tarjeta 2: Costo EMC = J(θ₀, θ₁)
+      document.getElementById('kpi-j-value').textContent = fmtSci(currentJ);
+      document.getElementById('kpi-rmse-value').textContent = `RMSE: ${fmtUSD(currentRMSE, 0)}`;
+
+      const jDeltaEl = document.getElementById('kpi-j-delta');
+      if (optimal || m.jMin <= 0) {
+        jDeltaEl.textContent = 'En el mínimo';
+        jDeltaEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+      } else {
+        const pctAbove = ((currentJ - m.jMin) / m.jMin) * 100;
+        jDeltaEl.textContent = `+${pctAbove.toFixed(1)}% sobre J_min`;
+        jDeltaEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200';
+      }
+
+      // Tarjeta 3: Covarianza
+      document.getElementById('kpi-cov-value').textContent = fmtSci(m.cov);
+      const covBadge = document.getElementById('kpi-cov-badge');
+      if (m.cov >= 0) {
+        covBadge.textContent = 'Relación directa +';
+        covBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+      } else {
+        covBadge.textContent = 'Relación inversa −';
+        covBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200';
+      }
+
+      // Tarjeta 4: Pearson r y R²
+      document.getElementById('kpi-r-badge').textContent = `r = ${m.r.toFixed(4)}`;
+      document.getElementById('kpi-r2-value').textContent = `R² = ${m.r2.toFixed(4)}`;
+      document.getElementById('kpi-r2-pct').textContent = `(${(m.r2 * 100).toFixed(1)}% varianza)`;
+
+      // Si el usuario está en exploración manual, mostrar también el R² efectivo actual (1 - SSE/SST)
+      const r2FormulaEl = document.getElementById('kpi-r2-formula');
+      if (optimal) {
+        r2FormulaEl.textContent = 'R² = Σ(y_cal − ȳ)² / Σ(y_real − ȳ)²';
+      } else {
+        const sseCurrent = currentJ * 2 * m.m;
+        const r2Eff = m.sumDY2 > 0 ? 1 - (sseCurrent / m.sumDY2) : 0;
+        r2FormulaEl.textContent = `R² OLS = ${(m.r2 * 100).toFixed(1)}% · Ajuste manual actual = ${(r2Eff * 100).toFixed(1)}%`;
+      }
+    }
+
+    function syncThetaSlidersUI() {
+      const m = activeModel;
+      const s0 = document.getElementById('slider-theta0');
+      const s1 = document.getElementById('slider-theta1');
+
+      s0.min = m.t0Min;
+      s0.max = m.t0Max;
+      s0.step = (m.t0Max - m.t0Min) / 200;
+      s0.value = state.theta0;
+
+      s1.min = m.t1Min;
+      s1.max = m.t1Max;
+      s1.step = (m.t1Max - m.t1Min) / 200;
+      s1.value = state.theta1;
+
+      document.getElementById('label-theta0').textContent = fmtUSD(state.theta0, 0);
+      document.getElementById('label-theta1').textContent = `${fmtUSD(state.theta1, 2)}/m²`;
+
+      document.getElementById('theta0-min-lbl').textContent = fmtUSD(m.t0Min, 0);
+      document.getElementById('theta0-opt-lbl').textContent = `Óptimo: ${fmtUSD(m.optT0, 0)}`;
+      document.getElementById('theta0-max-lbl').textContent = fmtUSD(m.t0Max, 0);
+
+      document.getElementById('theta1-min-lbl').textContent = `${fmtUSD(m.t1Min, 1)}/m²`;
+      document.getElementById('theta1-opt-lbl').textContent = `Óptimo: ${fmtUSD(m.optT1, 2)}/m²`;
+      document.getElementById('theta1-max-lbl').textContent = `${fmtUSD(m.t1Max, 1)}/m²`;
+    }
+
+    // =========================================================================
+    // 6. GRÁFICOS PLOTLY 3D Y 2D DE LA FUNCIÓN DE COSTO J(θ₀, θ₁)
+    // =========================================================================
+    function render3DCostPlot(currentJ) {
+      try {
+        const m = activeModel;
+        const g = activeSurfaceCache;
+        const container = document.getElementById('plot-3d-cost');
+
+        const traces = [
+          {
+            type: 'surface',
+            name: 'J(θ₀, θ₁)',
+            x: g.t0Vals,
+            y: g.t1Vals,
+            z: g.zMatrix,
+            colorscale: 'Viridis',
+            opacity: 0.88,
+            showscale: true,
+            colorbar: {
+              title: { text: 'EMC (J)', font: { size: 11, family: 'Inter' } },
+              thickness: 14,
+              len: 0.72,
+              tickfont: { size: 10, family: 'Inter' }
+            },
+            contours: {
+              z: {
+                show: true,
+                usecolormap: true,
+                highlightcolor: '#0f172a',
+                project: { z: true }
+              }
+            },
+            hovertemplate:
+              '<b>θ₀:</b> $%{x:,.0f}<br>' +
+              '<b>θ₁:</b> $%{y:,.2f}/m²<br>' +
+              '<b>J(θ₀, θ₁):</b> %{z:.3e}<extra></extra>'
+          },
+          {
+            type: 'scatter3d',
+            mode: 'markers',
+            name: 'Mínimo óptimo (θ₀*, θ₁*)',
+            x: [m.optT0],
+            y: [m.optT1],
+            z: [m.jMin],
+            marker: {
+              size: 7,
+              color: '#10b981',
+              symbol: 'diamond',
+              line: { color: '#ffffff', width: 2 }
+            },
+            hovertemplate:
+              '<b>Mínimo Óptimo OLS</b><br>' +
+              'θ₀*: $%{x:,.2f}<br>' +
+              'θ₁*: $%{y:,.2f}/m²<br>' +
+              'J_min: %{z:.3e}<extra></extra>'
+          },
+          {
+            type: 'scatter3d',
+            mode: 'markers',
+            name: 'Modelo actual (θ₀, θ₁)',
+            x: [state.theta0],
+            y: [state.theta1],
+            z: [currentJ],
+            marker: {
+              size: 8.5,
+              color: '#f43f5e',
+              symbol: 'circle',
+              line: { color: '#ffffff', width: 2 }
+            },
+            hovertemplate:
+              '<b>Modelo Actual</b><br>' +
+              'θ₀: $%{x:,.2f}<br>' +
+              'θ₁: $%{y:,.2f}/m²<br>' +
+              'J: %{z:.3e}<extra></extra>'
+          }
+        ];
+
+        const layout = {
+          margin: { l: 0, r: 0, t: 10, b: 0 },
+          paper_bgcolor: 'rgba(0,0,0,0)',
+          font: { family: 'Inter, sans-serif', color: '#334155' },
+          legend: {
+            orientation: 'h',
+            x: 0.02,
+            y: 0.99,
+            bgcolor: 'rgba(255,255,255,0.85)',
+            bordercolor: '#e2e8f0',
+            borderwidth: 1,
+            font: { size: 11 }
+          },
+          uirevision: 'keep-3d-camera',
+          scene: {
+            camera: saved3DCamera,
+            xaxis: {
+              title: { text: 'θ₀ (Intercepto $)', font: { size: 11 } },
+              tickfont: { size: 10 },
+              backgroundcolor: '#f8fafc',
+              gridcolor: '#e2e8f0'
+            },
+            yaxis: {
+              title: { text: 'θ₁ (Pendiente $/m²)', font: { size: 11 } },
+              tickfont: { size: 10 },
+              backgroundcolor: '#f8fafc',
+              gridcolor: '#e2e8f0'
+            },
+            zaxis: {
+              title: { text: 'J(θ₀, θ₁) [EMC]', font: { size: 11 } },
+              tickfont: { size: 10 },
+              backgroundcolor: '#f8fafc',
+              gridcolor: '#e2e8f0'
+            },
+            aspectratio: { x: 1.05, y: 1.05, z: 0.8 }
+          }
+        };
+
+        Plotly.react(container, traces, layout, {
+          responsive: true,
+          displaylogo: false,
+          modeBarButtonsToRemove: ['toImage', 'resetCameraLastSave3d']
+        });
+
+        // Guardar en memoria el ángulo de cámara 3D cada vez que el usuario rote o haga zoom
+        if (!cameraListenerAttached) {
+          cameraListenerAttached = true;
+          container.on('plotly_relayout', (ev) => {
+            if (ev && ev['scene.camera']) {
+              saved3DCamera = ev['scene.camera'];
+            }
+          });
+        }
+      } catch (err) {
+        console.error('Error al renderizar superficie 3D:', err);
+      }
+    }
+
+    function render2DCostSlices(currentJ) {
+      try {
+        const m = activeModel;
+        const pts = 55;
+
+        // Curva 2D J(θ₀) manteniendo θ₁ fijo en el valor actual
+        const x0 = [];
+        const y0 = [];
+        for (let i = 0; i < pts; i++) {
+          const t0 = m.t0Min + (i / (pts - 1)) * (m.t0Max - m.t0Min);
+          x0.push(t0);
+          y0.push(computeCostJ(m.rows, t0, state.theta1));
+        }
+
+        Plotly.react('plot-2d-t0', [
+          {
+            type: 'scatter',
+            mode: 'lines',
+            name: 'J(θ₀)',
+            x: x0,
+            y: y0,
+            line: { color: '#4f46e5', width: 2.5 },
+            fill: 'tozeroy',
+            fillcolor: 'rgba(79, 70, 229, 0.08)',
+            hovertemplate: 'θ₀: $%{x:,.0f}<br>J: %{y:.3e}<extra></extra>'
+          },
+          {
+            type: 'scatter',
+            mode: 'markers',
+            name: 'Óptimo',
+            x: [m.optT0],
+            y: [m.jMin],
+            marker: { color: '#10b981', size: 9, symbol: 'diamond', line: { color: '#ffffff', width: 1.5 } },
+            hovertemplate: 'Óptimo θ₀*: $%{x:,.0f}<br>J_min: %{y:.3e}<extra></extra>'
+          },
+          {
+            type: 'scatter',
+            mode: 'markers',
+            name: 'Actual',
+            x: [state.theta0],
+            y: [currentJ],
+            marker: { color: '#f43f5e', size: 10, line: { color: '#ffffff', width: 1.5 } },
+            hovertemplate: 'Actual θ₀: $%{x:,.0f}<br>J: %{y:.3e}<extra></extra>'
+          }
+        ], {
+          margin: { l: 52, r: 12, t: 10, b: 32 },
+          paper_bgcolor: 'rgba(0,0,0,0)',
+          plot_bgcolor: '#ffffff',
+          font: { family: 'Inter, sans-serif', size: 10, color: '#475569' },
+          showlegend: false,
+          xaxis: { title: { text: 'θ₀ (USD)', font: { size: 10 } }, gridcolor: '#f1f5f9', zerolinecolor: '#cbd5e1' },
+          yaxis: { title: { text: 'J(θ₀)', font: { size: 10 } }, gridcolor: '#f1f5f9', rangemode: 'tozero' }
+        }, { responsive: true, displayModeBar: false });
+
+        // Curva 2D J(θ₁) manteniendo θ₀ fijo en el valor actual
+        const x1 = [];
+        const y1 = [];
+        for (let i = 0; i < pts; i++) {
+          const t1 = m.t1Min + (i / (pts - 1)) * (m.t1Max - m.t1Min);
+          x1.push(t1);
+          y1.push(computeCostJ(m.rows, state.theta0, t1));
+        }
+
+        Plotly.react('plot-2d-t1', [
+          {
+            type: 'scatter',
+            mode: 'lines',
+            name: 'J(θ₁)',
+            x: x1,
+            y: y1,
+            line: { color: '#e11d48', width: 2.5 },
+            fill: 'tozeroy',
+            fillcolor: 'rgba(225, 29, 72, 0.08)',
+            hovertemplate: 'θ₁: $%{x:,.2f}/m²<br>J: %{y:.3e}<extra></extra>'
+          },
+          {
+            type: 'scatter',
+            mode: 'markers',
+            name: 'Óptimo',
+            x: [m.optT1],
+            y: [m.jMin],
+            marker: { color: '#10b981', size: 9, symbol: 'diamond', line: { color: '#ffffff', width: 1.5 } },
+            hovertemplate: 'Óptimo θ₁*: $%{x:,.2f}/m²<br>J_min: %{y:.3e}<extra></extra>'
+          },
+          {
+            type: 'scatter',
+            mode: 'markers',
+            name: 'Actual',
+            x: [state.theta1],
+            y: [currentJ],
+            marker: { color: '#f43f5e', size: 10, line: { color: '#ffffff', width: 1.5 } },
+            hovertemplate: 'Actual θ₁: $%{x:,.2f}/m²<br>J: %{y:.3e}<extra></extra>'
+          }
+        ], {
+          margin: { l: 52, r: 12, t: 10, b: 32 },
+          paper_bgcolor: 'rgba(0,0,0,0)',
+          plot_bgcolor: '#ffffff',
+          font: { family: 'Inter, sans-serif', size: 10, color: '#475569' },
+          showlegend: false,
+          xaxis: { title: { text: 'θ₁ (USD/m²)', font: { size: 10 } }, gridcolor: '#f1f5f9', zerolinecolor: '#cbd5e1' },
+          yaxis: { title: { text: 'J(θ₁)', font: { size: 10 } }, gridcolor: '#f1f5f9', rangemode: 'tozero' }
+        }, { responsive: true, displayModeBar: false });
+      } catch (err) {
+        console.error('Error al renderizar curvas 2D:', err);
+      }
+    }
+
+    // =========================================================================
+    // 7. BARRA MÍN→MÁX, GRÁFICO 2D DE REGRESIÓN Y FICHA DE LOTE
+    // =========================================================================
+    function updateWalkSliderAndCard(ordered, totalJ) {
+      const m = ordered.length;
+      if (m === 0) return;
+
+      if (state.walkIndex >= m) state.walkIndex = m - 1;
+      if (state.walkIndex < 0) state.walkIndex = 0;
+
+      const selected = ordered[state.walkIndex];
+      const firstLot = ordered[0];
+      const lastLot = ordered[m - 1];
+
+      // Configurar slider
+      const walkSlider = document.getElementById('slider-lot-walk');
+      walkSlider.min = 0;
+      walkSlider.max = Math.max(0, m - 1);
+      walkSlider.value = state.walkIndex;
+
+      document.getElementById('lot-position-pill').textContent =
+        `Lote ${state.walkIndex + 1} de ${m} · ID #${selected.id}`;
+
+      document.getElementById('btn-prev-lot').disabled = state.walkIndex <= 0;
+      document.getElementById('btn-next-lot').disabled = state.walkIndex >= m - 1;
+      document.getElementById('btn-prev-lot').classList.toggle('opacity-40', state.walkIndex <= 0);
+      document.getElementById('btn-next-lot').classList.toggle('opacity-40', state.walkIndex >= m - 1);
+
+      // Etiquetas Mín y Máx en extremos de la barra
+      const minLbl = document.getElementById('walk-min-label');
+      const maxLbl = document.getElementById('walk-max-label');
+      if (state.sortMode === 'val_asc') {
+        minLbl.textContent = `Mín: ${fmtUSD(firstLot.y, 0)} (#${firstLot.id})`;
+        maxLbl.textContent = `Máx: ${fmtUSD(lastLot.y, 0)} (#${lastLot.id})`;
+      } else if (state.sortMode === 'emc_asc') {
+        minLbl.textContent = `Mín EMC: ${fmtSci(firstLot.emcContrib)} (#${firstLot.id})`;
+        maxLbl.textContent = `Máx EMC: ${fmtSci(lastLot.emcContrib)} (#${lastLot.id})`;
+      } else {
+        minLbl.textContent = `Mín: ${fmtNum(firstLot.x, firstLot.x % 1 === 0 ? 0 : 1)} m² (#${firstLot.id})`;
+        maxLbl.textContent = `Máx: ${fmtNum(lastLot.x, lastLot.x % 1 === 0 ? 0 : 1)} m² (#${lastLot.id})`;
+      }
+
+      // Ficha matemática del terreno seleccionado
+      document.getElementById('lot-card-title').textContent = `Lote #${selected.id} · ${selected.parroquiaLabel}`;
+
+      // Estado interpretativo (Oportunidad vs Sobrevalorado)
+      const statusEl = document.getElementById('lot-card-status');
+      const residEl = document.getElementById('lot-card-resid');
+      const residDescEl = document.getElementById('lot-card-resid-desc');
+
+      if (selected.resid < -1) {
+        statusEl.textContent = 'Por debajo del modelo (Oportunidad)';
+        statusEl.className = 'px-2.5 py-1 rounded-xl text-[11px] font-bold border bg-emerald-50 text-emerald-800 border-emerald-200';
+        residEl.className = 'text-base sm:text-lg font-extrabold tabular-nums shrink-0 text-emerald-700';
+        residDescEl.textContent = `${fmtUSD(Math.abs(selected.resid), 0)} más barato que lo predicho por la recta`;
+      } else if (selected.resid > 1) {
+        statusEl.textContent = 'Por encima del modelo (Sobrevalorado)';
+        statusEl.className = 'px-2.5 py-1 rounded-xl text-[11px] font-bold border bg-rose-50 text-rose-700 border-rose-200';
+        residEl.className = 'text-base sm:text-lg font-extrabold tabular-nums shrink-0 text-rose-600';
+        residDescEl.textContent = `${fmtUSD(selected.resid, 0)} por encima de lo predicho por la recta`;
+      } else {
+        statusEl.textContent = 'Ajuste exacto';
+        statusEl.className = 'px-2.5 py-1 rounded-xl text-[11px] font-bold border bg-indigo-50 text-indigo-700 border-indigo-200';
+        residEl.className = 'text-base sm:text-lg font-extrabold tabular-nums shrink-0 text-indigo-700';
+        residDescEl.textContent = 'Coincide prácticamente con la recta del modelo';
+      }
+
+      // Badges de atributos
+      document.getElementById('lot-card-badges').innerHTML = `
+        <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border ${selected.urbano ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-stone-100 text-stone-700 border-stone-200'}">
+          ${selected.urbano ? 'Urbano' : 'Rural'}
+        </span>
+        <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border ${selected.servicios ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">
+          Servicios: ${selected.servicios ? 'Sí' : 'No'}
+        </span>
+        <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border ${selected.alcantarillado ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">
+          Alcantarillado: ${selected.alcantarillado ? 'Sí' : 'No'}
+        </span>
+        <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border ${selected.plano ? 'bg-teal-50 text-teal-700 border-teal-200' : 'bg-amber-50 text-amber-800 border-amber-200'}">
+          ${selected.plano ? 'Plano' : 'Irregular'}
+        </span>
+      `;
+
+      // Valores reales
+      document.getElementById('lot-card-x').textContent = `${fmtNum(selected.x, selected.x % 1 === 0 ? 0 : 1)} m²`;
+      document.getElementById('lot-card-y').textContent = fmtUSD(selected.y, 0);
+      document.getElementById('lot-card-pm2').textContent = `${fmtUSD(selected.pm2, 2)}/m²`;
+
+      // Predicción + sustitución numérica exacta
+      document.getElementById('lot-card-yhat').textContent = fmtUSD(selected.yHat, 0);
+      const t1Sign = state.theta1 >= 0 ? '+' : '−';
+      document.getElementById('lot-card-formula').textContent =
+        `ŷ = ${fmtUSD(state.theta0, 2)} ${t1Sign} (${fmtUSD(Math.abs(state.theta1), 2)}) × (${fmtNum(selected.x, 1)} m²) = ${fmtUSD(selected.yHat, 2)}`;
+
+      // Residuo y aporte individual al EMC
+      const residPrefix = selected.resid > 0 ? '+' : '';
+      residEl.textContent = residPrefix + fmtUSD(selected.resid, 0);
+
+      document.getElementById('lot-card-emc').textContent = fmtSci(selected.emcContrib);
+      document.getElementById('lot-card-emc-pct').textContent = `${selected.emcPct.toFixed(2)}% del J total`;
+      const barWidth = Math.min(100, Math.max(selected.emcPct > 0 ? 2 : 0, selected.emcPct));
+      document.getElementById('lot-card-emc-bar').style.width = `${barWidth}%`;
+    }
+
+    function renderRegressionPlot(ordered) {
+      try {
+        const m = activeModel;
+        const container = document.getElementById('plot-2d-regression');
+        if (!ordered.length) return;
+
+        const selected = ordered[state.walkIndex];
+        const optimal = isAtOptimal();
+
+        const xs = ordered.map((d) => d.x);
+        const minX = Math.min(...xs);
+        const maxX = Math.max(...xs);
+        const padX = Math.max((maxX - minX) * 0.04, 10);
+        const lineX = [Math.max(0, minX - padX), maxX + padX];
+        const lineYCurrent = lineX.map((xv) => state.theta0 + state.theta1 * xv);
+        const lineYOptimal = lineX.map((xv) => m.optT0 + m.optT1 * xv);
+
+        const traces = [];
+
+        // 1. Líneas verticales de residuo (y_real - y_cal) para todos los terrenos
+        if (state.showResiduals) {
+          const resX = [];
+          const resY = [];
+          ordered.forEach((d) => {
+            resX.push(d.x, d.x, null);
+            resY.push(d.y, d.yHat, null);
+          });
+          traces.push({
+            type: 'scatter',
+            mode: 'lines',
+            name: 'Errores (y − ŷ)',
+            x: resX,
+            y: resY,
+            line: { color: 'rgba(148, 163, 184, 0.55)', width: 1.2, dash: 'dot' },
+            hoverinfo: 'skip'
+          });
+        }
+
+        // 2. Línea horizontal punteada de la media ȳ (como en el pizarrón)
+        traces.push({
+          type: 'scatter',
+          mode: 'lines',
+          name: `Media ȳ = ${fmtUSD(m.meanY, 0)}`,
+          x: lineX,
+          y: [m.meanY, m.meanY],
+          line: { color: '#64748b', width: 1.6, dash: 'dash' },
+          hoverinfo: 'skip'
+        });
+
+        // 3. Recta óptima OLS de referencia si el usuario está en exploración manual
+        if (!optimal) {
+          traces.push({
+            type: 'scatter',
+            mode: 'lines',
+            name: 'Recta Óptima OLS',
+            x: lineX,
+            y: lineYOptimal,
+            line: { color: '#10b981', width: 2, dash: 'dashdot' },
+            hovertemplate: 'Óptimo OLS<br>x: %{x:,.0f} m²<br>ŷ*: $%{y:,.0f}<extra></extra>'
+          });
+        }
+
+        // 4. Recta del modelo actual ŷ = θ₀ + θ₁·x
+        traces.push({
+          type: 'scatter',
+          mode: 'lines',
+          name: optimal ? 'Modelo ŷ = θ₀ + θ₁·x' : 'Modelo Manual Actual',
+          x: lineX,
+          y: lineYCurrent,
+          line: { color: optimal ? '#4f46e5' : '#f43f5e', width: 3 },
+          hovertemplate: 'Modelo<br>x: %{x:,.0f} m²<br>ŷ: $%{y:,.0f}<extra></extra>'
+        });
+
+        // 5. Puntos reales de todos los lotes de la parroquia
+        const baseColor = PARROQUIA_COLORS[state.parish] || '#4f46e5';
+        traces.push({
+          type: 'scatter',
+          mode: 'markers',
+          name: 'Terrenos reales',
+          x: ordered.map((d) => d.x),
+          y: ordered.map((d) => d.y),
+          customdata: ordered.map((d, idx) => [idx, d.id, d.yHat, d.resid, d.emcPct]),
+          marker: {
+            size: 8.5,
+            color: ordered.map((d) => (d.id === selected.id ? '#4f46e5' : baseColor)),
+            opacity: ordered.map((d) => (d.id === selected.id ? 1 : 0.78)),
+            line: { color: '#ffffff', width: 1.2 }
+          },
+          hovertemplate:
+            '<b>Lote #%{customdata[1]}</b><br>' +
+            'Extensión (x): %{x:,.1f} m²<br>' +
+            'Valor real (y): $%{y:,.0f}<br>' +
+            'Predicho (ŷ): $%{customdata[2]:,.0f}<br>' +
+            'Residuo: $%{customdata[3]:+,.0f}<br>' +
+            'Aporte al J: %{customdata[4]:.2f}%<extra></extra>'
+        });
+
+        // 6. Línea vertical gruesa de error del lote seleccionado
+        traces.push({
+          type: 'scatter',
+          mode: 'lines',
+          name: `Error Lote #${selected.id}`,
+          x: [selected.x, selected.x],
+          y: [selected.y, selected.yHat],
+          line: { color: selected.resid < 0 ? '#059669' : '#e11d48', width: 3.5 },
+          showlegend: false,
+          hoverinfo: 'skip'
+        });
+
+        // 7. Halo brillante en el terreno seleccionado por el círculo de la barra
+        traces.push({
+          type: 'scatter',
+          mode: 'markers',
+          name: `Seleccionado (#${selected.id})`,
+          x: [selected.x],
+          y: [selected.y],
+          marker: {
+            size: 16,
+            color: 'rgba(79, 70, 229, 0.22)',
+            line: { color: '#4f46e5', width: 3 }
+          },
+          hoverinfo: 'skip'
+        });
+
+        const layout = {
+          margin: { l: 68, r: 22, t: 24, b: 48 },
+          paper_bgcolor: '#ffffff',
+          plot_bgcolor: '#ffffff',
+          font: { family: 'Inter, sans-serif', size: 11, color: '#334155' },
+          legend: {
+            orientation: 'h',
+            x: 0,
+            y: 1.13,
+            font: { size: 10.5 }
+          },
+          xaxis: {
+            title: { text: 'Extensión del terreno — x (m²)', font: { size: 11, weight: 'bold' } },
+            gridcolor: '#f1f5f9',
+            zerolinecolor: '#cbd5e1'
+          },
+          yaxis: {
+            title: { text: 'Valor del terreno — y (USD)', font: { size: 11, weight: 'bold' } },
+            tickprefix: '$',
+            gridcolor: '#f1f5f9',
+            zerolinecolor: '#cbd5e1'
+          },
+          annotations: [
+            {
+              x: lineX[1],
+              y: m.meanY,
+              xanchor: 'right',
+              yanchor: 'bottom',
+              text: `ȳ = ${fmtUSD(m.meanY, 0)}`,
+              showarrow: false,
+              font: { size: 10.5, color: '#475569', family: 'Inter, sans-serif' },
+              bgcolor: 'rgba(248,250,252,0.9)',
+              bordercolor: '#cbd5e1',
+              borderwidth: 1,
+              borderpad: 3
+            },
+            {
+              x: selected.x,
+              y: selected.y,
+              text: `<b>#${selected.id}</b>`,
+              showarrow: true,
+              arrowhead: 2,
+              arrowsize: 0.9,
+              arrowcolor: '#4f46e5',
+              ax: 0,
+              ay: -30,
+              font: { size: 11, color: '#ffffff', family: 'Inter, sans-serif' },
+              bgcolor: '#4f46e5',
+              borderpad: 4
+            }
+          ]
+        };
+
+        Plotly.react(container, traces, layout, {
+          responsive: true,
+          displaylogo: false,
+          modeBarButtonsToRemove: ['lasso2d', 'select2d', 'toImage']
+        });
+
+        // Clic directo en cualquier punto de dispersión mueve el círculo de la barra hacia ese terreno
+        if (!regressionClickAttached) {
+          regressionClickAttached = true;
+          container.on('plotly_click', (ev) => {
+            if (ev && ev.points && ev.points.length > 0) {
+              const pt = ev.points.find((p) => Array.isArray(p.customdata));
+              if (pt) {
+                const clickedIdx = pt.customdata[0];
+                if (Number.isInteger(clickedIdx)) {
+                  state.walkIndex = clickedIdx;
+                  updateModelVisuals(false);
+                }
+              }
+            }
+          });
+        }
+      } catch (err) {
+        console.error('Error al renderizar dispersión 2D:', err);
+      }
+    }
+
+    // =========================================================================
+    // 8. TABLA COMPARATIVA DE LAS 7 PARROQUIAS, TABLA EMC Y ANÁLISIS DINÁMICO
+    // =========================================================================
+    function renderParishComparisonTable() {
+      const tbody = document.getElementById('parish-comparison-body');
+      const pill = document.getElementById('comp-iqr-pill');
+      pill.textContent = state.excludeIQR
+        ? 'Filtro activo: sin extremos IQR por parroquia'
+        : 'Todos los datos (sin recorte IQR)';
+
+      const models = PARROQUIAS.map((key) => fitOLSModel(key, state.excludeIQR));
+      models.sort((a, b) => b.r2 - a.r2);
+
+      const bestR2Key = models[0].parishKey;
+      const bestRmseModel = models.slice().sort((a, b) => a.rmseMin - b.rmseMin)[0];
+      const bestRmseKey = bestRmseModel.parishKey;
+
+      const globalModel = fitOLSModel('GLOBAL', state.excludeIQR);
+
+      const buildRow = (mod, isGlobalRef = false) => {
+        const isActive = state.parish === mod.parishKey;
+        const color = PARROQUIA_COLORS[mod.parishKey];
+        const rowCls = isActive
+          ? 'bg-indigo-50/80 ring-1 ring-inset ring-indigo-300 cursor-pointer transition-colors'
+          : isGlobalRef
+          ? 'bg-slate-100/80 hover:bg-slate-200/60 cursor-pointer transition-colors border-t-2 border-slate-300'
+          : 'hover:bg-slate-50 cursor-pointer transition-colors';
+
+        const badges = [];
+        if (!isGlobalRef && mod.parishKey === bestR2Key) {
+          badges.push('<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">Mayor R²</span>');
+        }
+        if (!isGlobalRef && mod.parishKey === bestRmseKey) {
+          badges.push('<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Menor RMSE</span>');
+        }
+        if (isGlobalRef) {
+          badges.push('<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700">Referencia mezclada</span>');
+        }
+
+        return `
+          <tr class="${rowCls}" data-comp-parish="${mod.parishKey}">
+            <td class="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+                <span>${mod.label}</span>
+                ${badges.join('')}
+              </div>
+            </td>
+            <td class="py-3 px-2.5 text-right tabular-nums text-slate-600 font-medium">${mod.m}</td>
+            <td class="py-3 px-3 font-mono text-[11px] sm:text-xs text-slate-800 whitespace-nowrap">${fmtEquation(mod.optT0, mod.optT1)}</td>
+            <td class="py-3 px-3 text-right tabular-nums text-slate-700 whitespace-nowrap">${fmtSci(mod.cov)}</td>
+            <td class="py-3 px-3 text-right tabular-nums font-semibold text-slate-800">${mod.r.toFixed(4)}</td>
+            <td class="py-3 px-3 text-right tabular-nums font-extrabold ${mod.r2 >= 0.4 ? 'text-emerald-700' : 'text-slate-800'}">${mod.r2.toFixed(4)}</td>
+            <td class="py-3 px-3 text-right tabular-nums text-slate-700 whitespace-nowrap">${fmtSci(mod.jMin)}</td>
+            <td class="py-3 px-4 text-right tabular-nums font-bold text-slate-900 whitespace-nowrap">${fmtUSD(mod.rmseMin, 0)}</td>
+          </tr>
+        `;
+      };
+
+      tbody.innerHTML = models.map((m) => buildRow(m, false)).join('') + buildRow(globalModel, true);
+
+      tbody.querySelectorAll('tr[data-comp-parish]').forEach((tr) => {
+        tr.addEventListener('click', () => {
+          selectParish(tr.getAttribute('data-comp-parish'));
+        });
+      });
+    }
+
+    function renderEMCLotsTable(ordered, totalJ) {
+      const tbody = document.getElementById('emc-lots-body');
+      document.getElementById('emc-table-title').textContent =
+        `Desglose de EMC Dato por Dato — ${activeModel.label} (${ordered.length} terrenos)`;
+      document.getElementById('emc-table-total-pill').textContent =
+        `Σ Aporte EMC = ${fmtSci(totalJ)}`;
+
+      tbody.innerHTML = ordered.map((lot, idx) => {
+        const isSel = idx === state.walkIndex;
+        const rowCls = isSel
+          ? 'bg-indigo-50 ring-1 ring-inset ring-indigo-400 cursor-pointer transition-colors'
+          : 'hover:bg-slate-50 cursor-pointer transition-colors';
+
+        const statusBadge = lot.resid < -1
+          ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">Oportunidad</span>'
+          : lot.resid > 1
+          ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">Sobrevalorado</span>'
+          : '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 whitespace-nowrap">En recta</span>';
+
+        const residPrefix = lot.resid > 0 ? '+' : '';
+        const residColor = lot.resid < -1 ? 'text-emerald-700' : (lot.resid > 1 ? 'text-rose-600' : 'text-slate-700');
+
+        return `
+          <tr class="${rowCls}" data-walk-idx="${idx}">
+            <td class="py-2.5 px-3 text-center text-xs font-bold ${isSel ? 'text-indigo-700' : 'text-slate-400'} tabular-nums">${idx + 1}</td>
+            <td class="py-2.5 px-3 font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
+              #${lot.id}${state.parish === 'GLOBAL' ? ` <span class="text-[10px] font-medium text-slate-400">(${lot.parroquiaLabel})</span>` : ''}
+            </td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-slate-700 whitespace-nowrap">${fmtNum(lot.x, lot.x % 1 === 0 ? 0 : 1)} m²</td>
+            <td class="py-2.5 px-3 text-right tabular-nums font-bold text-slate-900 whitespace-nowrap">${fmtUSD(lot.y, 0)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-indigo-800 font-semibold whitespace-nowrap">${fmtUSD(lot.yHat, 0)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums font-bold ${residColor} whitespace-nowrap">${residPrefix}${fmtUSD(lot.resid, 0)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-slate-700 whitespace-nowrap">${fmtSci(lot.emcContrib)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums font-bold text-slate-800 whitespace-nowrap">${lot.emcPct.toFixed(2)}%</td>
+            <td class="py-2.5 px-4">${statusBadge}</td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('tr[data-walk-idx]').forEach((tr) => {
+        tr.addEventListener('click', () => {
+          state.walkIndex = Number(tr.getAttribute('data-walk-idx'));
+          updateModelVisuals(false);
+        });
+      });
+    }
+
+    function updateDynamicInterpretation() {
+      const m = activeModel;
+      const badge = document.getElementById('interp-badge');
+      const el = document.getElementById('dynamic-interpretation');
+
+      badge.textContent = state.excludeIQR ? `${m.label} (sin extremos IQR)` : m.label;
+
+      const absR = Math.abs(m.r);
+      const strength = absR >= 0.8 ? 'muy fuerte'
+        : absR >= 0.6 ? 'moderada-fuerte'
+        : absR >= 0.4 ? 'moderada'
+        : 'débil';
+
+      const covDir = m.cov >= 0
+        ? `positiva (${fmtSci(m.cov)}), lo que confirma una relación directa: a mayor extensión del terreno, tiende a subir su valor total`
+        : `negativa (${fmtSci(m.cov)}), indicando una tendencia inversa en este subconjunto`;
+
+      const globalBaseline = fitOLSModel('GLOBAL', false);
+      const r2Pct = (m.r2 * 100).toFixed(1);
+      const globalR2Pct = (globalBaseline.r2 * 100).toFixed(2);
+
+      let leverageNote = '';
+      if (m.parishKey === 'San Joaquin' && !state.excludeIQR) {
+        leverageNote = ' <strong>Ojo con el apalancamiento:</strong> el R² de 89.7% (y el intercepto negativo θ₀ = −$58,666) está fuertemente jalado por dos macrolotes de 28,000 m² (#62 y #63). Activa <em>«Excluir extremos (IQR)»</em> arriba para ver el modelo realista del mercado residencial típico de San Joaquín.';
+      } else if (m.parishKey === 'Ricaurte' && !state.excludeIQR) {
+        leverageNote = ' <strong>Efecto de un solo atípico:</strong> el lote #35 (1,640 m² a $2,620,400) distorsiona la recta y desploma el R² a 8.5%. Al activar <em>«Excluir extremos (IQR)»</em>, el ajuste mejora drásticamente y el error típico cae a menos de la mitad.';
+      } else if (m.parishKey === 'Tarqui' && !state.excludeIQR) {
+        leverageNote = ' <strong>Nota sobre fincas extensas:</strong> las dos fincas de 80,000–82,000 m² (#28 y #29) aplanan la pendiente marginal a $5.88/m². Si activas el filtro IQR verás la pendiente real para lotes medianos de Tarqui.';
+      } else if (m.parishKey === 'Santa Isabel') {
+        leverageNote = ' <strong>Estabilidad destacada:</strong> Santa Isabel presenta el menor error típico absoluto (RMSE) entre todas las parroquias, convirtiéndolo en uno de los modelos más predecibles en dólares reales.';
+      } else if (m.parishKey === 'GLOBAL') {
+        leverageNote = ' <strong>Por qué no conviene mezclar las parroquias:</strong> al juntar lotes urbanos pequeños y costosos (El Batán) con fincas rurales enormes (Tarqui y Santa Isabel), el modelo global apenas explica el ' + r2Pct + '% de la varianza. Selecciona cualquier parroquia individual para comprobar la mejora en el ajuste.';
+      } else if (state.excludeIQR && m.excludedCount > 0) {
+        leverageNote = ` Al excluir ${m.excludedCount} ${m.excludedCount === 1 ? 'registro extremo' : 'registros extremos'} mediante el criterio IQR, el modelo refleja con mayor fidelidad el comportamiento regular de los terrenos de ${m.label}.`;
+      }
+
+      const vsGlobalText = m.parishKey === 'GLOBAL'
+        ? ''
+        : ` Frente al modelo global mezclado (R² = ${globalR2Pct}%), modelar ${m.label} por separado ${m.r2 > globalBaseline.r2 ? `mejora el poder explicativo en +${((m.r2 - globalBaseline.r2) * 100).toFixed(1)} puntos porcentuales` : 'evidencia que existen atípicos puntuales que conviene revisar con el filtro IQR'}.`;
+
+      el.innerHTML = `
+        En <strong class="text-slate-900">${m.label}</strong> (<em>m</em> = ${m.m} lotes), la covarianza es ${covDir}.
+        La pendiente óptima del modelo indica que cada metro cuadrado adicional incrementa el valor estimado en
+        <strong class="text-indigo-700">${fmtUSD(m.optT1, 2)}/m²</strong> (partiendo de un intercepto θ₀ = ${fmtUSD(m.optT0, 0)}).
+        El coeficiente de Pearson es <strong class="text-slate-900">r = ${m.r.toFixed(4)}</strong> (correlación lineal ${strength}) y el coeficiente de determinación
+        <strong class="text-emerald-700">R² = ${m.r2.toFixed(4)}</strong> explica el <strong>${r2Pct}%</strong> de la variación del precio total a partir de la extensión,
+        con un error típico de <strong class="text-slate-900">${fmtUSD(m.rmseMin, 0)}</strong> (J_min = ${fmtSci(m.jMin)}).${vsGlobalText}${leverageNote}
+      `;
+    }
+
+    // =========================================================================
+    // 9. ORQUESTACIÓN COMPLETA DEL FLUJO DE ACTUALIZACIÓN
+    // =========================================================================
+    /**
+     * Cambia la parroquia activa, recalcula OLS, reconstruye la superficie 3D y resetea los sliders al óptimo.
+     */
+    function selectParish(parishKey) {
+      state.parish = parishKey;
+      state.walkIndex = 0;
+      rebuildActiveModel();
+    }
+
+    /**
+     * Recalcula el modelo OLS y la malla 3D de la parroquia activa (usado al cambiar parroquia o IQR).
+     */
+    function rebuildActiveModel() {
+      activeModel = fitOLSModel(state.parish, state.excludeIQR);
+      activeSurfaceCache = buildSurfaceGrid(activeModel);
+      state.theta0 = activeModel.optT0;
+      state.theta1 = activeModel.optT1;
+      if (state.walkIndex >= activeModel.m) state.walkIndex = 0;
+
+      renderParishChips();
+      renderParishComparisonTable();
+      updateDynamicInterpretation();
+      updateModelVisuals(true);
+    }
+
+    /**
+     * Actualiza KPIs, sliders, superficie 3D (con cámara preservada), curvas 2D, dispersión, ficha y tabla EMC.
+     */
+    function updateModelVisuals(updateCostPlots = true) {
+      const { ordered, totalJ } = getOrderedLotsWithEMC();
+
+      syncThetaSlidersUI();
+      updateHeaderAndKPIs(totalJ);
+      updateWalkSliderAndCard(ordered, totalJ);
+      renderRegressionPlot(ordered);
+      renderEMCLotsTable(ordered, totalJ);
+
+      if (updateCostPlots) {
+        render3DCostPlot(totalJ);
+        render2DCostSlices(totalJ);
+      }
+    }
+
+    function goToOptimal() {
+      if (!activeModel) return;
+      state.theta0 = activeModel.optT0;
+      state.theta1 = activeModel.optT1;
+      updateModelVisuals(true);
+    }
+
+    // =========================================================================
+    // 10. VINCULACIÓN DE EVENTOS E INICIALIZACIÓN
+    // =========================================================================
+    function bindEvents() {
+      // Botones para regresar al mínimo óptimo (θ₀*, θ₁*)
+      document.getElementById('btn-go-optimal').addEventListener('click', goToOptimal);
+      document.getElementById('btn-reset-header').addEventListener('click', goToOptimal);
+
+      // Checkbox de exclusión de extremos IQR
+      document.getElementById('toggle-iqr').addEventListener('change', (e) => {
+        state.excludeIQR = e.target.checked;
+        state.walkIndex = 0;
+        rebuildActiveModel();
+      });
+
+      // Sliders de parámetros θ₀ y θ₁ (actualización fluida preservando cámara 3D)
+      document.getElementById('slider-theta0').addEventListener('input', (e) => {
+        state.theta0 = Number(e.target.value);
+        updateModelVisuals(true);
+      });
+
+      document.getElementById('slider-theta1').addEventListener('input', (e) => {
+        state.theta1 = Number(e.target.value);
+        updateModelVisuals(true);
+      });
+
+      // Barra de recorrido de terrenos Mínimo -> Máximo
+      document.getElementById('slider-lot-walk').addEventListener('input', (e) => {
+        state.walkIndex = Number(e.target.value);
+        updateModelVisuals(false);
+      });
+
+      document.getElementById('btn-prev-lot').addEventListener('click', () => {
+        if (state.walkIndex > 0) {
+          state.walkIndex--;
+          updateModelVisuals(false);
+        }
+      });
+
+      document.getElementById('btn-next-lot').addEventListener('click', () => {
+        if (activeModel && state.walkIndex < activeModel.m - 1) {
+          state.walkIndex++;
+          updateModelVisuals(false);
+        }
+      });
+
+      // Selector de criterio de ordenamiento de la barra
+      document.getElementById('sort-mode-select').addEventListener('change', (e) => {
+        state.sortMode = e.target.value;
+        state.walkIndex = 0;
+        updateModelVisuals(false);
+      });
+
+      // Checkbox mostrar líneas de error
+      document.getElementById('toggle-residuals').addEventListener('change', (e) => {
+        state.showResiduals = e.target.checked;
+        const { ordered } = getOrderedLotsWithEMC();
+        renderRegressionPlot(ordered);
+      });
+
+      // Ajuste responsivo de las 4 gráficas Plotly al redimensionar pantalla
+      window.addEventListener('resize', () => {
+        ['plot-3d-cost', 'plot-2d-t0', 'plot-2d-t1', 'plot-2d-regression'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el && el.data) {
+            try { Plotly.Plots.resize(el); } catch (_err) {}
+          }
+        });
+      });
+    }
+
+    // Arranque seguro
+    document.addEventListener('DOMContentLoaded', () => {
+      bindEvents();
+      rebuildActiveModel();
+    });
+  </script>
+</body>
+</html>

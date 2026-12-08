@@ -1,0 +1,2688 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Explorador Interactivo de Terrenos — Cuenca y Santa Isabel</title>
+
+  <!-- Tipografía Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Leaflet.js 1.9.4 (CDN) -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <!-- Chart.js 4.4.4 (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-emerald-100 selection:text-emerald-900">
+  <!-- Contenedor principal -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- =================================================================== -->
+    <!-- 1. ENCABEZADO PRINCIPAL                                             -->
+    <!-- =================================================================== -->
+    <header class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 sm:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              Azuay, Ecuador · Base depurada
+            </span>
+            <span id="active-count-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+              195 de 195 terrenos
+            </span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+            Explorador Interactivo de Terrenos — Cuenca y Santa Isabel
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500">
+            Análisis comparativo de precios por m², valor total y superficie en 7 parroquias (Valor / Metraje recalculado).
+          </p>
+        </div>
+
+        <!-- Selector rápido de métrica y botón de reinicio -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80" role="group" aria-label="Selector de métrica principal">
+            <button type="button" data-metric="avg" class="metric-btn px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer">
+              Promedio $/m²
+            </button>
+            <button type="button" data-metric="median" class="metric-btn px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer">
+              Mediana $/m²
+            </button>
+            <button type="button" data-metric="weighted" class="metric-btn px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer">
+              Ponderado $/m²
+            </button>
+          </div>
+
+          <button
+            id="btn-reset-all"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 hover:text-slate-900 active:scale-[0.98] transition-all shadow-sm cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Restablecer filtros
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- 2. PANEL DE FILTROS INTERACTIVOS SINCRONIZADOS                      -->
+    <!-- =================================================================== -->
+    <section class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 space-y-5" aria-label="Panel de filtros">
+      <!-- Fila 1: Chips de Parroquia -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Explorar por Parroquia</span>
+          <span class="text-xs text-slate-400 hidden sm:inline">Al seleccionar una parroquia, el mapa se enfoca automáticamente en su territorio</span>
+        </div>
+        <div id="parroquia-chips" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Fila 2: Controles segmentados (4 columnas) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-3 border-t border-slate-100">
+        <!-- Servicios Básicos -->
+        <div class="space-y-1.5">
+          <label class="block text-xs font-semibold text-slate-600">Servicios Básicos</label>
+          <div class="grid grid-cols-3 bg-slate-100 p-1 rounded-xl border border-slate-200/70" data-filter-group="servicios">
+            <button type="button" data-value="all" class="seg-btn py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">Todos</button>
+            <button type="button" data-value="1" class="seg-btn py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">Sí</button>
+            <button type="button" data-value="0" class="seg-btn py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">No</button>
+          </div>
+        </div>
+
+        <!-- Zona -->
+        <div class="space-y-1.5">
+          <label class="block text-xs font-semibold text-slate-600">Zona</label>
+          <div class="grid grid-cols-3 bg-slate-100 p-1 rounded-xl border border-slate-200/70" data-filter-group="zona">
+            <button type="button" data-value="all" class="seg-btn py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">Todas</button>
+            <button type="button" data-value="0" class="seg-btn py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">Rural</button>
+            <button type="button" data-value="1" class="seg-btn py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">Urbano</button>
+          </div>
+        </div>
+
+        <!-- Alcantarillado -->
+        <div class="space-y-1.5">
+          <label class="block text-xs font-semibold text-slate-600">Alcantarillado</label>
+          <div class="grid grid-cols-3 bg-slate-100 p-1 rounded-xl border border-slate-200/70" data-filter-group="alcantarillado">
+            <button type="button" data-value="all" class="seg-btn py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">Todos</button>
+            <button type="button" data-value="1" class="seg-btn py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">Sí</button>
+            <button type="button" data-value="0" class="seg-btn py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">No</button>
+          </div>
+        </div>
+
+        <!-- Topografía -->
+        <div class="space-y-1.5">
+          <label class="block text-xs font-semibold text-slate-600">Topografía</label>
+          <div class="grid grid-cols-3 bg-slate-100 p-1 rounded-xl border border-slate-200/70" data-filter-group="plano">
+            <button type="button" data-value="all" class="seg-btn py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">Todas</button>
+            <button type="button" data-value="1" class="seg-btn py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">Plano</button>
+            <button type="button" data-value="0" class="seg-btn py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">Irregular</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fila 3: Sliders con botones rápidos (2 columnas) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-3 border-t border-slate-100">
+        <!-- Presupuesto máximo -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="slider-budget" class="text-xs font-semibold text-slate-600">Presupuesto máximo (USD)</label>
+            <span id="budget-value-label" class="text-sm font-bold text-slate-900 tabular-nums">Sin límite ($8,000,000)</span>
+          </div>
+          <input
+            id="slider-budget"
+            type="range"
+            min="20000"
+            max="8000000"
+            step="10000"
+            value="8000000"
+            class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600"
+          />
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] text-slate-400 mr-1">Rápido:</span>
+            <button type="button" data-budget-preset="100000" class="budget-preset px-2.5 py-1 text-[11px] font-medium rounded-lg bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 transition cursor-pointer">$100k</button>
+            <button type="button" data-budget-preset="250000" class="budget-preset px-2.5 py-1 text-[11px] font-medium rounded-lg bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 transition cursor-pointer">$250k</button>
+            <button type="button" data-budget-preset="500000" class="budget-preset px-2.5 py-1 text-[11px] font-medium rounded-lg bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 transition cursor-pointer">$500k</button>
+            <button type="button" data-budget-preset="1000000" class="budget-preset px-2.5 py-1 text-[11px] font-medium rounded-lg bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 transition cursor-pointer">$1M</button>
+            <button type="button" data-budget-preset="8000000" class="budget-preset px-2.5 py-1 text-[11px] font-medium rounded-lg bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200 transition cursor-pointer">Sin límite</button>
+          </div>
+        </div>
+
+        <!-- Metraje máximo -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="slider-area" class="text-xs font-semibold text-slate-600">Metraje máximo (m²)</label>
+            <span id="area-value-label" class="text-sm font-bold text-slate-900 tabular-nums">Sin límite (85,000 m²)</span>
+          </div>
+          <input
+            id="slider-area"
+            type="range"
+            min="200"
+            max="85000"
+            step="100"
+            value="85000"
+            class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-orange-500"
+          />
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] text-slate-400 mr-1">Rápido:</span>
+            <button type="button" data-area-preset="1000" class="area-preset px-2.5 py-1 text-[11px] font-medium rounded-lg bg-slate-100 text-slate-600 hover:bg-orange-50 hover:text-orange-700 border border-slate-200 transition cursor-pointer">1,000 m²</button>
+            <button type="button" data-area-preset="3000" class="area-preset px-2.5 py-1 text-[11px] font-medium rounded-lg bg-slate-100 text-slate-600 hover:bg-orange-50 hover:text-orange-700 border border-slate-200 transition cursor-pointer">3,000 m²</button>
+            <button type="button" data-area-preset="10000" class="area-preset px-2.5 py-1 text-[11px] font-medium rounded-lg bg-slate-100 text-slate-600 hover:bg-orange-50 hover:text-orange-700 border border-slate-200 transition cursor-pointer">10,000 m²</button>
+            <button type="button" data-area-preset="25000" class="area-preset px-2.5 py-1 text-[11px] font-medium rounded-lg bg-slate-100 text-slate-600 hover:bg-orange-50 hover:text-orange-700 border border-slate-200 transition cursor-pointer">25,000 m²</button>
+            <button type="button" data-area-preset="85000" class="area-preset px-2.5 py-1 text-[11px] font-medium rounded-lg bg-slate-100 text-slate-600 hover:bg-orange-50 hover:text-orange-700 border border-slate-200 transition cursor-pointer">Sin límite</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Banner amigable cuando 0 lotes coinciden -->
+    <div id="empty-state-banner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="flex items-start gap-3">
+        <div class="p-2 rounded-xl bg-amber-100 text-amber-700 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z" />
+          </svg>
+        </div>
+        <div>
+          <h2 class="text-sm font-bold text-amber-900">Sin terrenos para esta combinación de filtros</h2>
+          <p class="text-xs text-amber-800 mt-0.5">
+            Amplía el presupuesto o metraje máximo, o restablece los filtros de infraestructura y zona para volver a ver resultados.
+          </p>
+        </div>
+      </div>
+      <button id="btn-reset-empty" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 transition cursor-pointer shrink-0">
+        Restablecer filtros
+      </button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 3. TARJETAS KPI DINÁMICAS (4 COLUMNAS)                              -->
+    <!-- =================================================================== -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Indicadores clave">
+      <!-- KPI 1 -->
+      <article class="bg-white border border-emerald-200/80 rounded-2xl shadow-sm p-5 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-20 h-20 bg-emerald-50 rounded-bl-full -mr-4 -mt-4 pointer-events-none"></div>
+        <div class="relative">
+          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Sector más económico</p>
+          <p id="kpi-cheapest-name" class="mt-2 text-2xl font-extrabold text-slate-900 truncate">—</p>
+          <p id="kpi-cheapest-sub" class="mt-1 text-xs font-medium text-emerald-700">—</p>
+        </div>
+      </article>
+
+      <!-- KPI 2 -->
+      <article class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5">
+        <p id="kpi-m2-title" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Promedio $/m² (global)</p>
+        <p id="kpi-m2-value" class="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">—</p>
+        <p id="kpi-m2-sub" class="mt-1 text-xs text-slate-500">—</p>
+      </article>
+
+      <!-- KPI 3 -->
+      <article class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Valor promedio / lote</p>
+        <p id="kpi-val-value" class="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">—</p>
+        <p id="kpi-val-sub" class="mt-1 text-xs text-slate-500">—</p>
+      </article>
+
+      <!-- KPI 4 -->
+      <article class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Metraje promedio</p>
+        <p id="kpi-area-value" class="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">—</p>
+        <p id="kpi-area-sub" class="mt-1 text-xs text-slate-500">—</p>
+      </article>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. VISUALIZACIÓN PRINCIPAL: MAPA OSM (7 COLS) + BARRAS (5 COLS)     -->
+    <!-- =================================================================== -->
+    <section id="map-section" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Izquierda: Mapa Leaflet con Esri + límites reales OpenStreetMap -->
+      <div class="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
+          <div>
+            <h2 id="map-title" class="text-base font-bold text-slate-900">Mapa por Parroquia — Cuenca y Santa Isabel</h2>
+            <p class="text-xs text-slate-500">Haz clic en cualquier polígono coloreado para acercar esa parroquia y filtrar el tablero.</p>
+          </div>
+
+          <!-- Controles del mapa + estado OSM -->
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Estado en vivo de límites OSM -->
+            <span id="osm-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+              <span id="osm-status-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+              <span id="osm-status-text">Iniciando límites OSM...</span>
+            </span>
+
+            <button
+              id="btn-reload-osm"
+              type="button"
+              title="Limpiar caché local y volver a descargar límites desde OpenStreetMap"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Recargar OSM
+            </button>
+
+            <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200 cursor-pointer select-none">
+              <input id="toggle-isolate-map" type="checkbox" checked class="w-3.5 h-3.5 rounded accent-emerald-600 cursor-pointer" />
+              Solo parroquia activa
+            </label>
+
+            <button
+              id="btn-center-map"
+              type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v4m0 12v4m10-10h-4M6 12H2m15 0a5 5 0 11-10 0 5 5 0 0110 0z" />
+              </svg>
+              Centrar mapa
+            </button>
+          </div>
+        </div>
+
+        <!-- Contenedor del mapa -->
+        <div class="relative flex-1 min-h-[390px] sm:min-h-[440px] rounded-xl overflow-hidden border border-slate-200 z-0">
+          <div id="map" class="w-full h-full min-h-[390px] sm:min-h-[440px]"></div>
+
+          <!-- Etiqueta flotante de enfoque (arriba a la derecha dentro del mapa) -->
+          <div id="map-focus-badge" class="hidden absolute top-3 right-3 z-[450] bg-white/95 backdrop-blur-sm border border-slate-200 shadow-md rounded-xl px-3 py-2 flex items-center gap-2.5 text-xs">
+            <span id="map-focus-dot" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
+            <div class="leading-tight">
+              <div id="map-focus-name" class="font-bold text-slate-900"></div>
+              <div id="map-focus-meta" class="text-[11px] text-slate-500"></div>
+            </div>
+            <button id="btn-show-all-map" type="button" class="ml-1 px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-semibold hover:bg-slate-700 transition cursor-pointer">
+              Ver todas
+            </button>
+          </div>
+
+          <!-- Overlay cuando no hay datos -->
+          <div id="map-empty-overlay" class="hidden absolute inset-0 bg-white/80 backdrop-blur-[1px] z-[500] flex items-center justify-center p-4 text-center">
+            <p class="text-sm font-semibold text-slate-600">Sin terrenos para mostrar en el mapa con los filtros actuales.</p>
+          </div>
+        </div>
+
+        <!-- Leyenda de escala cromática -->
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="font-semibold text-slate-700">Escala $/m²:</span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-sm bg-emerald-600 inline-block"></span>
+              ≤ $60 (Barato)
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-sm bg-amber-500 inline-block"></span>
+              $60 – $150
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-sm bg-orange-500 inline-block"></span>
+              $150 – $300
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-sm bg-rose-600 inline-block"></span>
+              &gt; $300 (Muy alto)
+            </span>
+          </div>
+          <span class="text-[11px] text-slate-400">Base: Esri World Street Map · Contornos: OSM / Respaldo</span>
+        </div>
+      </div>
+
+      <!-- Derecha: Barras horizontales Precio por m² -->
+      <div class="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 flex flex-col">
+        <div class="mb-3">
+          <h2 id="bar-chart-title" class="text-base font-bold text-slate-900">Promedio $/m² por Parroquia</h2>
+          <p id="bar-chart-subtitle" class="text-xs text-slate-500">Ordenado de menor a mayor · Clic en una barra para enfocar esa parroquia en el mapa.</p>
+        </div>
+        <div class="relative flex-1 min-h-[340px] sm:min-h-[400px]">
+          <canvas id="chart-price-m2"></canvas>
+          <div id="bar-empty-overlay" class="hidden absolute inset-0 bg-white/90 flex items-center justify-center p-4 text-center">
+            <p class="text-sm font-medium text-slate-500">Sin terrenos para esta combinación de filtros.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 5. SEGUNDA FILA DE GRÁFICOS: COMBINADO + DISPERSIÓN                 -->
+    <!-- =================================================================== -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- Izquierda: Combinado Valor Promedio vs Metraje Promedio -->
+      <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 flex flex-col">
+        <div class="mb-3">
+          <h2 class="text-base font-bold text-slate-900">Valor Promedio y Metraje Promedio por Parroquia</h2>
+          <p class="text-xs text-slate-500">Barras naranjas: metraje promedio (m²) · Línea coral: valor total promedio (USD).</p>
+        </div>
+        <div class="relative h-[320px] sm:h-[350px] w-full">
+          <canvas id="chart-combo"></canvas>
+          <div id="combo-empty-overlay" class="hidden absolute inset-0 bg-white/90 flex items-center justify-center p-4 text-center">
+            <p class="text-sm font-medium text-slate-500">Sin terrenos para esta combinación de filtros.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Derecha: Dispersión Metraje vs Valor por m² (clic selecciona lote abajo) -->
+      <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 flex flex-col">
+        <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Metraje vs. Valor por m²</h2>
+            <p class="text-xs text-slate-500">Clic en un punto para ver la ficha exacta del lote abajo.</p>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 cursor-pointer select-none">
+            <input id="toggle-log-scale" type="checkbox" checked class="w-4 h-4 rounded text-emerald-600 accent-emerald-600 cursor-pointer" />
+            Escala logarítmica en Metraje
+          </label>
+        </div>
+        <div class="relative h-[320px] sm:h-[350px] w-full">
+          <canvas id="chart-scatter"></canvas>
+          <div id="scatter-empty-overlay" class="hidden absolute inset-0 bg-white/90 flex items-center justify-center p-4 text-center">
+            <p class="text-sm font-medium text-slate-500">Sin terrenos para esta combinación de filtros.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 6. TABLA COMPARATIVA Y CONCLUSIÓN DINÁMICA                          -->
+    <!-- =================================================================== -->
+    <section class="space-y-5">
+      <!-- Tabla resumen por parroquia -->
+      <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+        <div class="p-5 pb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Tabla Comparativa por Parroquia</h2>
+            <p class="text-xs text-slate-500">Ordenada de menor a mayor según la métrica activa · Haz clic en cualquier fila para enfocar esa parroquia en el mapa.</p>
+          </div>
+          <span id="table-metric-pill" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+            Orden: Promedio $/m²
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase tracking-wider">
+                <th class="py-3 px-4 font-bold">Parroquia</th>
+                <th class="py-3 px-3 font-bold text-right">Terrenos (n)</th>
+                <th id="th-avg" class="py-3 px-3 font-bold text-right">Prom. $/m²</th>
+                <th id="th-median" class="py-3 px-3 font-bold text-right">Mediana $/m²</th>
+                <th id="th-weighted" class="py-3 px-3 font-bold text-right">Ponderado $/m²</th>
+                <th class="py-3 px-3 font-bold text-right">Valor Prom.</th>
+                <th class="py-3 px-3 font-bold text-right">Valor Mediano</th>
+                <th class="py-3 px-4 font-bold text-right">Metraje Prom.</th>
+              </tr>
+            </thead>
+            <tbody id="comparison-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tarjeta de Conclusión Dinámica -->
+      <div class="bg-white border-l-4 border-l-emerald-600 border border-slate-200/80 rounded-2xl shadow-sm p-5 sm:p-6">
+        <div class="flex items-start gap-3.5">
+          <div class="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0 mt-0.5">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div class="space-y-1.5 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base font-bold text-slate-900">Conclusión Dinámica</h2>
+              <span id="conclusion-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Actualizada en vivo
+              </span>
+            </div>
+            <p id="dynamic-conclusion-text" class="text-sm text-slate-700 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 7. NUEVA SECCIÓN: EXPLORADOR INDIVIDUAL DE LOTES                    -->
+    <!-- =================================================================== -->
+    <section id="lots-explorer-section" class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 sm:p-6 space-y-5" aria-label="Explorador individual de lotes">
+      <!-- Encabezado y conteo vivo -->
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Explorador Individual de Lotes</h2>
+          <p id="lots-live-count" class="text-xs sm:text-sm text-slate-500 mt-0.5">Mostrando 1–12 de 195 lotes</p>
+        </div>
+
+        <!-- Píldora de lote seleccionado desde el gráfico de dispersión -->
+        <div id="scatter-selection-pill" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 self-start md:self-auto">
+          <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+          <span id="scatter-selection-label">Lote #0 seleccionado desde el gráfico</span>
+          <button id="btn-clear-selected-lot" type="button" class="ml-1 px-2 py-0.5 rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 transition cursor-pointer">
+            Quitar
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de herramientas: búsqueda, orden, tamaño de página y vista -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <!-- Buscador -->
+        <div class="relative flex-1 max-w-md">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+          </svg>
+          <input
+            id="lots-search-input"
+            type="text"
+            placeholder="Buscar por #ID, parroquia o portal..."
+            class="w-full pl-10 pr-4 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 focus:bg-white transition"
+          />
+        </div>
+
+        <!-- Controles derechos -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Orden -->
+          <div class="flex items-center gap-1.5">
+            <label for="lots-sort-select" class="text-xs font-semibold text-slate-500">Ordenar:</label>
+            <select
+              id="lots-sort-select"
+              class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 cursor-pointer"
+            >
+              <option value="m2_asc">Menor $/m²</option>
+              <option value="m2_desc">Mayor $/m²</option>
+              <option value="val_asc">Menor valor total</option>
+              <option value="val_desc">Mayor valor total</option>
+              <option value="area_desc">Mayor metraje</option>
+              <option value="area_asc">Menor metraje</option>
+              <option value="id_asc">ID (ascendente)</option>
+            </select>
+          </div>
+
+          <!-- Tamaño de página -->
+          <select
+            id="lots-pagesize-select"
+            aria-label="Lotes por página"
+            class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 cursor-pointer"
+          >
+            <option value="12">12 / pág.</option>
+            <option value="24">24 / pág.</option>
+          </select>
+
+          <!-- Alternador de vista: Tarjetas vs Tabla -->
+          <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80" role="group" aria-label="Modo de visualización de lotes">
+            <button type="button" data-lots-view="cards" class="lots-view-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">
+              Tarjetas
+            </button>
+            <button type="button" data-lots-view="table" class="lots-view-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">
+              Tabla
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contenedor dinámico de tarjetas o tabla -->
+      <div id="lots-content-container"></div>
+
+      <!-- Barra de paginación -->
+      <div id="lots-pagination-bar" class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <p id="lots-page-indicator" class="text-xs text-slate-500">Página 1 de 1</p>
+        <div id="lots-pagination-buttons" class="flex flex-wrap items-center justify-center gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- Pie de página -->
+    <footer class="text-center text-xs text-slate-400 pt-2 pb-4">
+      Explorador Interactivo de Terrenos · Cuenca y Santa Isabel (Azuay, Ecuador) · 195 registros depurados con enlaces de anuncios
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA COMPLETA: DATASET, OSM BOUNDARIES, MAPA, GRÁFICOS Y LOTES      -->
+  <!-- ===================================================================== -->
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // 1. CONSTANTES GEOGRÁFICAS Y DATASET REAL COMPLETO (195 REGISTROS)
+    // =========================================================================
+    const PARROQUIAS = [
+      "Santa Isabel",
+      "Tarqui",
+      "El Valle",
+      "Turi",
+      "San Joaquin",
+      "Ricaurte",
+      "El Batan"
+    ];
+
+    const PARROQUIA_LABELS = {
+      "Santa Isabel": "Santa Isabel",
+      "Tarqui": "Tarqui",
+      "El Valle": "El Valle",
+      "Turi": "Turi",
+      "San Joaquin": "San Joaquín",
+      "Ricaurte": "Ricaurte",
+      "El Batan": "El Batán"
+    };
+
+    const PARROQUIA_TYPES = {
+      "Santa Isabel": "Cantón Santa Isabel (Azuay)",
+      "Tarqui": "Parroquia rural (Cuenca)",
+      "El Valle": "Parroquia rural (Cuenca)",
+      "Turi": "Parroquia rural (Cuenca)",
+      "San Joaquin": "Parroquia rural (Cuenca)",
+      "Ricaurte": "Parroquia rural (Cuenca)",
+      "El Batan": "Parroquia urbana (Cuenca)"
+    };
+
+    const PARROQUIA_COLORS = {
+      "Santa Isabel": "#059669",
+      "Tarqui": "#0284c7",
+      "El Valle": "#7c3aed",
+      "Turi": "#d97706",
+      "San Joaquin": "#f97316",
+      "Ricaurte": "#db2777",
+      "El Batan": "#e11d48"
+    };
+
+    // Clave de caché persistente en localStorage para límites exactos de OpenStreetMap
+    const OSM_CACHE_KEY = 'cuenca_terrenos_osm_geojson_v2';
+
+    // Especificaciones de búsqueda secuencial en Nominatim para cada parroquia
+    const OSM_QUERY_SPECS = [
+      {
+        key: "Santa Isabel",
+        queries: ["Cantón Santa Isabel, Azuay, Ecuador", "Santa Isabel, Azuay, Ecuador"],
+        expectedCenter: [-3.22, -79.38],
+        maxDistDeg: 0.45,
+        preferSmaller: false
+      },
+      {
+        key: "Tarqui",
+        queries: ["Parroquia Tarqui, Cuenca, Azuay, Ecuador", "Tarqui, Cuenca, Azuay, Ecuador"],
+        expectedCenter: [-3.01, -79.04],
+        maxDistDeg: 0.22,
+        preferSmaller: false
+      },
+      {
+        key: "San Joaquin",
+        queries: ["Parroquia San Joaquín, Cuenca, Azuay, Ecuador", "San Joaquín, Cuenca, Azuay, Ecuador"],
+        expectedCenter: [-2.89, -79.15],
+        maxDistDeg: 0.25,
+        preferSmaller: false
+      },
+      {
+        key: "Ricaurte",
+        queries: ["Parroquia Ricaurte, Cuenca, Azuay, Ecuador", "Ricaurte, Cuenca, Azuay, Ecuador"],
+        expectedCenter: [-2.858, -78.960],
+        maxDistDeg: 0.14,
+        preferSmaller: false
+      },
+      {
+        key: "El Valle",
+        queries: ["Parroquia El Valle, Cuenca, Azuay, Ecuador", "El Valle, Cuenca, Azuay, Ecuador"],
+        expectedCenter: [-2.945, -78.968],
+        maxDistDeg: 0.14,
+        preferSmaller: false
+      },
+      {
+        key: "Turi",
+        queries: ["Parroquia Turi, Cuenca, Azuay, Ecuador", "Turi, Cuenca, Azuay, Ecuador"],
+        expectedCenter: [-2.945, -79.018],
+        maxDistDeg: 0.14,
+        preferSmaller: false
+      },
+      {
+        key: "El Batan",
+        queries: ["El Batán, Cuenca, Azuay, Ecuador", "Parroquia El Batán, Cuenca, Azuay, Ecuador"],
+        expectedCenter: [-2.903, -79.025],
+        maxDistDeg: 0.08,
+        preferSmaller: true
+      }
+    ];
+
+    // Polígonos GeoJSON de respaldo local (garantizan renderizado inmediato y operación offline)
+    const FALLBACK_POLYGONS = {
+      "San Joaquin": {
+        type: "Feature",
+        properties: { key: "San Joaquin", label: "San Joaquín", tipo: "Parroquia rural (Cuenca)", source: "fallback" },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[[-79.040,-2.893],[-79.056,-2.885],[-79.088,-2.878],[-79.132,-2.875],[-79.176,-2.871],[-79.218,-2.856],[-79.255,-2.833],[-79.276,-2.825],[-79.293,-2.842],[-79.289,-2.882],[-79.282,-2.918],[-79.268,-2.948],[-79.250,-2.955],[-79.230,-2.939],[-79.208,-2.922],[-79.172,-2.918],[-79.132,-2.915],[-79.092,-2.908],[-79.060,-2.904],[-79.040,-2.898],[-79.040,-2.893]]]
+        }
+      },
+      "Ricaurte": {
+        type: "Feature",
+        properties: { key: "Ricaurte", label: "Ricaurte", tipo: "Parroquia rural (Cuenca)", source: "fallback" },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[[-78.980,-2.838],[-78.962,-2.834],[-78.947,-2.840],[-78.944,-2.853],[-78.937,-2.863],[-78.948,-2.875],[-78.964,-2.877],[-78.976,-2.870],[-78.982,-2.855],[-78.980,-2.838]]]
+        }
+      },
+      "El Batan": {
+        type: "Feature",
+        properties: { key: "El Batan", label: "El Batán", tipo: "Parroquia urbana (Cuenca)", source: "fallback" },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[[-79.042,-2.891],[-79.031,-2.894],[-79.021,-2.896],[-79.012,-2.898],[-79.010,-2.905],[-79.015,-2.911],[-79.023,-2.914],[-79.032,-2.912],[-79.039,-2.907],[-79.036,-2.899],[-79.042,-2.891]]]
+        }
+      },
+      "Turi": {
+        type: "Feature",
+        properties: { key: "Turi", label: "Turi", tipo: "Parroquia rural (Cuenca)", source: "fallback" },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[[-79.036,-2.922],[-79.016,-2.920],[-78.996,-2.926],[-78.991,-2.941],[-78.995,-2.956],[-79.008,-2.970],[-79.022,-2.973],[-79.038,-2.966],[-79.049,-2.952],[-79.045,-2.934],[-79.036,-2.922]]]
+        }
+      },
+      "El Valle": {
+        type: "Feature",
+        properties: { key: "El Valle", label: "El Valle", tipo: "Parroquia rural (Cuenca)", source: "fallback" },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[[-78.979,-2.908],[-78.960,-2.904],[-78.944,-2.916],[-78.931,-2.936],[-78.938,-2.959],[-78.948,-2.985],[-78.963,-2.988],[-78.983,-2.978],[-78.999,-2.968],[-79.006,-2.954],[-78.998,-2.935],[-78.992,-2.920],[-78.979,-2.908]]]
+        }
+      },
+      "Tarqui": {
+        type: "Feature",
+        properties: { key: "Tarqui", label: "Tarqui", tipo: "Parroquia rural (Cuenca)", source: "fallback" },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[[-79.176,-3.018],[-79.146,-3.005],[-79.110,-2.990],[-79.075,-2.974],[-79.042,-2.960],[-79.020,-2.972],[-78.996,-2.968],[-78.968,-2.983],[-78.951,-2.991],[-78.956,-3.013],[-78.966,-3.035],[-78.979,-3.046],[-79.006,-3.042],[-79.039,-3.038],[-79.068,-3.042],[-79.085,-3.024],[-79.116,-3.028],[-79.149,-3.031],[-79.176,-3.018]]]
+        }
+      },
+      "Santa Isabel": {
+        type: "Feature",
+        properties: { key: "Santa Isabel", label: "Santa Isabel", tipo: "Cantón Santa Isabel (Azuay)", source: "fallback" },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[[-79.625,-2.805],[-79.585,-2.815],[-79.535,-2.845],[-79.485,-2.895],[-79.435,-2.955],[-79.390,-2.980],[-79.355,-2.995],[-79.342,-3.025],[-79.365,-3.075],[-79.355,-3.140],[-79.335,-3.195],[-79.285,-3.225],[-79.245,-3.265],[-79.220,-3.305],[-79.255,-3.345],[-79.285,-3.368],[-79.320,-3.350],[-79.375,-3.340],[-79.435,-3.338],[-79.475,-3.320],[-79.455,-3.285],[-79.425,-3.240],[-79.415,-3.175],[-79.455,-3.135],[-79.465,-3.065],[-79.460,-2.995],[-79.520,-2.960],[-79.580,-2.920],[-79.635,-2.885],[-79.645,-2.845],[-79.625,-2.805]]]
+        }
+      }
+    };
+
+    // Contenedor activo de polígonos (inicia inmediatamente con FALLBACK_POLYGONS y se enriquece con OSM)
+    const ACTIVE_POLYGONS = {};
+    PARROQUIAS.forEach((key) => {
+      ACTIVE_POLYGONS[key] = cloneFeature(FALLBACK_POLYGONS[key], 'fallback');
+    });
+
+    // Todos los 195 registros reales de TERRENOSFINAL4.xlsx
+    // Formato: [id, p_idx, metraje, valor, urbano(1/0), alcantarillado(1/0), servicios(1/0), plano(1/0), url]
+    const RAW_DATA = [
+      [1,1,3485,169000,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-de-venta-en-tarqui-sector-rosa-de-oro-145190050.html?n_src=Listado&n_pg=1&n_pos=1"],
+      [2,1,1333,95000,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-en-venta-conjunto-privado.-a-15-minutos-de-146818628.html?n_src=Listado&n_pg=1&n_pos=2"],
+      [3,1,4243,45000,0,0,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-de-venta-en-tarqui-sector-santa-rosa-145187571.html?n_src=Listado&n_pg=1&n_pos=3"],
+      [4,1,1000,63900,0,0,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-lote-a-excelente-precio-a-minutos-de-cuenca.-147543653.html?n_src=Listado&n_pg=1&n_pos=6"],
+      [5,1,160,13500,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-vendo-terreno-de-oportunidad-en-ranco-alegre-en-148488506.html?n_src=Listado&n_pg=1&n_pos=7"],
+      [6,1,1860,55000,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein--terreno-en-venta-gran-oportunidad-de-inversion!-148491609.html?n_src=Listado&n_pg=1&n_pos=6"],
+      [7,1,3000,150000,0,1,0,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-vendo-terreno-en-cuenca-sector-chaullayacu-tarqui-147925705.html?n_src=Listado&n_pg=1&n_pos=7"],
+      [8,1,5454,165000,0,0,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-vendo-terreno-en-tarqui-sector-carmen-de-tarqui-147934775.html?n_src=Listado&n_pg=1&n_pos=8"],
+      [9,1,1600,192000,0,0,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-en-venta-conjunto-exclusivo-zhucay-tarqui-146248529.html?n_src=Listado&n_pg=1&n_pos=9"],
+      [10,1,1431,78000,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein--tu-oportunidad-de-inversion-en-tarqui!-147677822.html?n_src=Listado&n_pg=1&n_pos=10"],
+      [11,1,1000,90000,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-hermoso-terreno-en-venta-sector-zhucay-146258397.html?n_src=Listado&n_pg=1&n_pos=11"],
+      [12,1,9500,330000,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-hermoso-terreno-en-venta-sector-tarqui-146249643.html?n_src=Listado&n_pg=1&n_pos=12"],
+      [13,1,6428,152675,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-se-vende-terreno-en-zhucay-via-tutupali-148251743.html?n_src=Listado&n_pg=1&n_pos=13"],
+      [14,1,2256,82000,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-Plano-de-2-256-m-sup2--en-venta-tarqui-cuenca-147563107.html?n_src=Listado&n_pg=1&n_pos=14"],
+      [15,1,1841,82000,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-en-venta-sector-tarqui-146247399.html?n_src=Listado&n_pg=1&n_pos=15"],
+      [16,1,10000,330000,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-tarqui-venta-de-01-hectarea-de-terreno-con-casa-144969899.html?n_src=Listado&n_pg=1&n_pos=17"],
+      [17,1,9000,35000,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-Plano-en-venta-en-tarqui-147583664.html?n_src=Listado&n_pg=1&n_pos=19"],
+      [18,1,1333,105000,0,1,1,0,"https://casas.mitula.ec/adform/24301-256-7679-820d24509292-bea6-199352d-186d?page=1&pos=8&t_sec=1&t_pvid=63bd2bba-d412-4068-9781-3ea2d86a71d8&hd=false"],
+      [19,1,674,119000,0,1,1,1,"https://www.properati.com.ec/detalle/14032-32-7d65-fcef3af9f134-192931a-852d-7025"],
+      [20,1,18000,630000,0,1,1,1,"https://www.properati.com.ec/detalle/14032-32-f60e-9731ea95ab37-19b23ad-876f-7394"],
+      [21,1,3226,175000,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/veclcain-casa-en-venta.-63564314.html?n_src=Listado&n_pg=1&n_pos=42"],
+      [22,1,1200,78000,0,1,1,0,"Terrenos de 1200 m² en Venta en El Sector de Tutupali Tarqui - Cuenca, Azuay - Plusvalía"],
+      [23,1,1000,75000,0,1,1,1,"En Venta Excelente Terreno en La Urbanización Sina, Azuay - Plusvalía"],
+      [24,1,26000,350000,0,1,1,1,"Propiedad Ganadera en Venta en Nero Yanasacha, Azuay - Plusvalía"],
+      [25,1,21000,220000,0,1,1,1,"En Tarqui Terreno Plano en Venta con Frente a La Vía, Azuay - Plusvalía"],
+      [26,1,20000,250000,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/veclhqin-tutupali-venta-de-02-ha-de-terreno-para-sembrios-o-141911057.html?n_src=Listado&n_pg=1&n_pos=26"],
+      [27,1,9000,35000,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-Plano-en-venta-en-tarqui-147583664.html?n_src=Listado&n_pg=1&n_pos=27"],
+      [28,1,82000,269000,0,1,1,0,"Hermoso Terreno en Tutupali Chico, Cerca del Sector de Tarqui, Azuay - Plusvalía"],
+      [29,1,80000,800000,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-venta-de-terreno-de-8-hectareas-con-bosque-de-pino-en-145054544.html?n_src=Listado&n_pg=1&n_pos=32"],
+      [30,1,13333,117000,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein--oportunidad-unica-en-tarqui!-terreno-en-urbanizacion-146996274.html?n_src=Listado&n_pg=1&n_pos=36"],
+      [31,5,4700,168000,0,1,1,0,"https://www.icasas.ec/propiedad/7e02-b30d-7180d836-a3eb219e95d3-1274"],
+      [32,5,710,135000,0,1,1,1,"https://casas.mitula.ec/adform/24301-256-12ee-13889e575bb9-8139-13a720d0-5903?page=1&pos=22&t_sec=1&t_pvid=1e9f4ab5-1e41-44c1-9bc3-88e849586cd8&hd=false"],
+      [33,5,357,67500,1,1,1,1,"https://www.properati.com.ec/detalle/14032-32-5825-e99fb94bc2c2-76c77d30-838d-120e"],
+      [34,5,1400,174000,0,0,0,0,"https://www.icasas.ec/propiedad/7bb3-991d-cc291116-1315f4a8cc81-1f8e"],
+      [35,5,1640,2620400,0,1,1,1,"https://www.icasas.ec/propiedad/f9fe-a07a-66f9dace-52ee935977b-4fc6"],
+      [36,5,430,185000,1,1,1,1,"https://www.fazwaz.com.ec/propiedad-e-Inmueble-venta/terreno-parcela-en-venta-en-ricaurte-azuay-u4115034"],
+      [37,5,3231,115000,0,0,0,0,"https://www.icasas.ec/propiedad/271079"],
+      [38,5,253,73000,1,1,1,1,"https://www.icasas.ec/propiedad/4a1b-99d9-1990ccd-60fa46071a86-7ffd"],
+      [39,5,669,74000,0,0,1,1,"https://www.fazwaz.com.ec/propiedad-e-Inmueble-venta/terreno-parcela-en-venta-en-ricaurte-azuay-u5927767"],
+      [40,5,2536,135000,0,0,0,1,"https://www.icasas.ec/propiedad/270470"],
+      [41,4,406,128000,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-de-venta-sector-san-joaquin-406-m-sup2-148313440.html?n_src=Listado&n_pg=1&n_pos=1"],
+      [42,4,1000,168000,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-hermoso-terreno-en-venta-san-joaquin-146258381.html?n_src=Listado&n_pg=1&n_pos=2"],
+      [43,4,1000,280000,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-cerca-al-tenis-club-en-venta-esquinero-148508293.html?n_src=Listado&n_pg=1&n_pos=3"],
+      [44,4,1306,198000,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-vendo-lote-en-cuenca-sector-altos-de-san-joaquin-142879325.html?n_src=Listado&n_pg=1&n_pos=5"],
+      [45,4,1740,97000,0,0,0,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-en-venta.-63574995.html?n_src=Listado&n_pg=1&n_pos=7"],
+      [46,4,765,42000,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/veclcain-terreno-grande-en-venta-san-joaquin-2.300-148295220.sc=&n_pg=1&n_pos=2"],
+      [47,4,1592,92520,0,0,1,0,"https://www.plusvalia.com/propiedades/clasificado/veclcain-gran-oferta-de-terreno-en-venta-san-joaquin-2.300-148295220.sc=&n_pg=1&n_pos=2"],
+      [48,4,2400,138000,0,0,1,0,"https://www.plusvalia.com/propiedades/clasificado/veclcain-mega-terreno-en-venta-san-joaquin-2.300-148295220.sc=&n_pg=1&n_pos=2"],
+      [49,4,710.3,42378,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/veclcain-terreno-zona-residencial-en-venta-san-joaquin-2.300-148295220.sc=&n_pg=1&n_pos=2"],
+      [50,4,2100,120000,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/veclcain-terreno-con-servicios-en-venta-san-joaquin-2.300-148295220.sc=&n_pg=1&n_pos=2"],
+      [51,4,1250,181250,0,1,1,1,"https://www.mutualistaazuay.com/casa-propia/detalle-propiedad/unitid/405/detail/terrenos-desde-1000-m--san-joaquin"],
+      [52,4,1015,147175,0,1,1,0,"https://www.mutualistaazuay.com/casa-propia/detalle-propiedad/unitid/405/detail/terrenos-desde-1000-m--san-joaquin"],
+      [53,4,1000,145000,0,1,1,1,"https://www.mutualistaazuay.com/casa-propia/detalle-propiedad/unitid/405/detail/terrenos-desde-1000-m--san-joaquin"],
+      [54,4,1050,152250,0,1,1,0,"https://www.mutualistaazuay.com/casa-propia/detalle-propiedad/unitid/405/detail/terrenos-desde-1000-m--san-joaquin"],
+      [55,4,835,121075,0,1,1,0,"https://www.mutualistaazuay.com/casa-propia/detalle-propiedad/unitid/405/detail/terrenos-desde-1000-m--san-joaquin"],
+      [56,4,1436,398500,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-hermoso-terreno-de-venta-en-urbanizacion-prado-rio-66758351.html?n_src=Listado&n_pg=1&n_pos=13"],
+      [57,4,1661,260000,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-de-venta-en-zona-residencial-y-comercial-148426233.html?n_src=Listado&n_pg=1&n_pos=12"],
+      [58,4,980,160000,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-en-venta-san-jose-de-san-joaquin-63165425.html?n_src=Listado&n_pg=1&n_pos=11"],
+      [59,4,1452,320000,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-en-venta-exclusivo-sector:-san-joaquin-145197234.html?n_src=Listado&n_pg=1&n_pos=10"],
+      [60,4,706,285000,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-en-san-joaquin-terreno-comercial-con-frente-a-la-145661359.html?n_src=Listado&n_pg=1&n_pos=8"],
+      [61,4,602,128000,0,1,1,0,"https://www.properati.com.ec/detalle/14032-32-e397-777eb7f01706-19aa1d2-8a9a-702e"],
+      [62,4,28000,7700000,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-Plano-en-venta-con-frente-a-la-autopista-cerca-58923324.html?n_src=Listado&n_pg=1&n_pos=9&utm_source=share&utm_medium=copyLink&utm_campaign=property_share"],
+      [63,4,28000,4100000,0,1,1,1,"https://www.properati.com.ec/detalle/14032-32-84f8-98ef40691d71-19ab70d-bd88-736d"],
+      [64,4,975,175000,0,1,1,1,"https://www.properati.com.ec/detalle/14032-32-6ccd-20b24c95fb71-192592f-88d7-7acf"],
+      [65,4,2900,680000,0,1,1,1,"https://www.properati.com.ec/detalle/14032-32-5416-f6d6992f0a34-fdd95193-81ca-3610"],
+      [66,4,1100,140000,0,1,1,0,"https://www.facebook.com/share/1EMXZUzSoC/?mibextid=wwXIfr"],
+      [67,4,650,169000,0,1,0,1,"https://www.facebook.com/share/1Bx2uGG2Wz/?mibextid=wwXIfr"],
+      [68,4,2000,250000,0,0,0,1,"https://www.facebook.com/share/1FCKX8EHyq/?mibextid=wwXIfr"],
+      [69,4,671,148000,0,1,1,1,"https://www.facebook.com/share/17mar8izST/?mibextid=wwXIfr"],
+      [70,4,1000,180000,0,0,0,1,"https://www.facebook.com/share/1AJ3L9j8aG/?mibextid=wwXIfr"],
+      [71,5,9000,290000,0,1,1,0,"https://www.icasas.ec/propiedad/85f5-b5c8-1993b21-bc2f2400e660-7330"],
+      [72,5,7743,1160000,0,1,1,1,"https://www.icasas.ec/propiedad/5104-a1a4-1907584-288b53b05e0f-7f5a"],
+      [73,5,941,175000,1,1,1,1,"https://www.icasas.ec/propiedad/3cd9-9402-190757d-a80a2a4d38c0-726b"],
+      [74,5,1600,118000,0,0,0,1,"https://www.icasas.ec/propiedad/964d-bcce-1964640-93160e2bb03b-7c3c"],
+      [75,5,340.74,140000,1,1,1,1,"https://www.icasas.ec/propiedad/214d-9a36-7d20c679-46bddc52f614-4cd5"],
+      [76,5,2200,450000,0,0,0,0,"https://www.plusvalia.com/venta/terrenos/azuay/cuenca/ricaurte?utm_source=google&utm_medium=cpc&utm_campaign=Pmax_Sale&gad_source=1"],
+      [77,5,941,175000,0,1,1,1,"https://www.plusvalia.com/venta/terrenos/azuay/cuenca/ricaurte?utm_source=google&utm_medium=cpc&utm_campaign=Pmax_Sale&gad_source=2"],
+      [78,5,1500,220000,0,0,0,0,"https://www.plusvalia.com/venta/terrenos/azuay/cuenca/ricaurte?utm_source=google&utm_medium=cpc&utm_campaign=Pmax_Sale&gad_source=3"],
+      [79,5,5724,890000,0,0,0,0,"https://www.plusvalia.com/venta/terrenos/azuay/cuenca/ricaurte?utm_source=google&utm_medium=cpc&utm_campaign=Pmax_Sale&gad_source=4"],
+      [80,5,733,150000,0,1,1,1,"https://www.plusvalia.com/venta/terrenos/azuay/cuenca/ricaurte?utm_source=google&utm_medium=cpc&utm_campaign=Pmax_Sale&gad_source=5"],
+      [81,5,2774.3,411500,0,0,0,0,"https://www.plusvalia.com/venta/terrenos/azuay/cuenca/ricaurte?utm_source=google&utm_medium=cpc&utm_campaign=Pmax_Sale&gad_source=6"],
+      [82,6,2940,2940000,1,1,1,1,"https://www.properati.com.ec/detalle/14032-32-e22c-73e97a495bd6-19ab6cc-8b19-75f1"],
+      [83,6,968,185000,1,1,1,1,"https://www.properati.com.ec/detalle/14032-32-ae3-cce3e17d8da-19a8456-a618-70b9"],
+      [84,6,404,225000,1,1,1,0,"https://www.properati.com.ec/detalle/14032-32-e60a-8c0cb0e5e29c-19935ba-98a6-739f"],
+      [85,6,700,685000,1,1,1,1,"https://www.properati.com.ec/detalle/14032-32-a1-62357b9e59a0-19866bb-8057-70bc"],
+      [86,6,4495,900000,1,1,1,1,"https://www.properati.com.ec/detalle/14032-32-116a-434f4a577c6f-bd95489f-8bcd-36f4"],
+      [87,5,7743,1100000,0,1,1,1,"https://www.plusvalia.com/venta/terrenos/azuay/cuenca/ricaurte?utm_source=google&utm_medium=cpc&utm_campaign=Pmax_Sale&gad_source=7"],
+      [88,5,1601,320000,0,0,1,1,"https://www.plusvalia.com/venta/terrenos/azuay/cuenca/ricaurte?utm_source=google&utm_medium=cpc&utm_campaign=Pmax_Sale&gad_source=8"],
+      [89,5,2532,700000,0,0,1,1,"https://www.plusvalia.com/venta/terrenos/azuay/cuenca/ricaurte?utm_source=google&utm_medium=cpc&utm_campaign=Pmax_Sale&gad_source=9"],
+      [90,5,1600,225000,0,1,1,1,"https://www.icasas.ec/propiedad/704c-8910-197c791-7074bc6f241a-739f"],
+      [91,5,240,49000,0,1,1,1,"https://www.plusvalia.com/venta/terrenos/azuay/cuenca/ricaurte?utm_source=google&utm_medium=cpc&utm_campaign=Pmax_Sale&gad_source=11"],
+      [92,5,1300,390000,0,1,1,1,"https://www.plusvalia.com/venta/terrenos/azuay/cuenca/ricaurte?utm_source=google&utm_medium=cpc&utm_campaign=Pmax_Sale&gad_source=12"],
+      [93,5,9500,290000,0,1,1,1,"https://www.plusvalia.com/venta/terrenos/azuay/cuenca/ricaurte?utm_source=google&utm_medium=cpc&utm_campaign=Pmax_Sale&gad_source=13"],
+      [94,5,2301,655000,0,1,1,1,"https://www.plusvalia.com/venta/terrenos/azuay/cuenca/ricaurte?utm_source=google&utm_medium=cpc&utm_campaign=Pmax_Sale&gad_source=14"],
+      [95,5,1929,90000,0,0,0,0,"https://www.plusvalia.com/venta/terrenos/azuay/cuenca/ricaurte?utm_source=google&utm_medium=cpc&utm_campaign=Pmax_Sale&gad_source=15"],
+      [96,6,150,195000,1,1,1,1,"https://www.plusvalia.com/venta/inmuebles/azuay/cuenca/el-batan"],
+      [97,6,152,143000,1,1,1,1,"https://www.plusvalia.com/venta/inmuebles/azuay/cuenca/el-batan"],
+      [98,6,147,135000,1,1,1,1,"https://www.plusvalia.com/venta/inmuebles/azuay/cuenca/el-batan"],
+      [99,6,985,1000000,1,1,0,1,"https://www.plusvalia.com/venta/inmuebles/azuay/cuenca/el-batan"],
+      [100,6,396,380000,1,1,1,1,"https://www.plusvalia.com/venta/inmuebles/azuay/cuenca/el-batan"],
+      [101,2,950,238000,0,1,1,1,"https://www.icasas.ec/propiedad/9bd0-b983-1963b5a-403f65a5ad21-71f4"],
+      [102,2,1980,157000,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-hermoso-terreno-en-venta-Plano-1.980-m-sup2--via-el-58846132.html?n_src=Listado&n_pg=1&n_pos=9"],
+      [103,2,676,67000,0,0,0,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-de-676-m-sup2--en-venta-camino-al-valle-148148234.html?n_src=Listado&n_pg=1&n_pos=10"],
+      [104,2,496,62000,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-vendo-terreno-en-cuenca-sector-el-valle-st3268-66566216.html?n_src=Listado&n_pg=1&n_pos=8"],
+      [105,2,2307.54,148000,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-amplio-terreno-en-chilcapamba-con-servicios-basicos-148512012.html?n_src=Listado&n_pg=1&n_pos=7"],
+      [106,2,1608.33,67000,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-en-venta-1.608-m-sup2--sector-lagunas-del-sol-145154671.html?n_src=Listado&n_pg=1&n_pos=6"],
+      [107,2,3098,240000,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-en-venta-sector-el-valle-cuenca-147637911.html?n_src=Listado&n_pg=1&n_pos=1"],
+      [108,2,1553.09,105000,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-vendo-terreno-en-cuenca-sector-castilla-cruz-el-147931470.html?n_src=Listado&n_pg=1&n_pos=2"],
+      [109,2,560,45000,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-venta-terreno-el-valle-cuenca.-147990274.html?n_src=Listado&n_pg=1&n_pos=3"],
+      [110,2,2870,220000,0,1,0,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-con-excelente-vista-en-la-ciudad-de-cuenca-147113876.html?n_src=Listado&n_pg=1&n_pos=4"],
+      [111,2,625,78000,0,1,1,1,"https://www.icasas.ec/propiedad/4b46-9bcf-1994486-1f278074b236-787e"],
+      [112,2,1047,48000,0,1,1,0,"https://www.icasas.ec/propiedad/7b4e-bf01-19b353b-4d12773c7d15-7bd2"],
+      [113,2,17946,89000,0,0,0,0,"https://www.icasas.ec/propiedad/fa6b-9cbd-812426d7-e0f62b1c38e5-4e49"],
+      [114,2,4300,320000,0,1,1,0,"https://www.icasas.ec/propiedad/271436"],
+      [115,2,1381,53000,0,1,1,1,"https://www.icasas.ec/propiedad/271175"],
+      [116,2,1700,120000,0,0,0,1,"https://www.icasas.ec/propiedad/57ad-890e-cd6a98c6-9e1f0273c7d6-3cc7"],
+      [117,2,8800,530000,0,1,1,1,"https://www.icasas.ec/propiedad/9f66-ab26-19981d4-cc7a3fe64d58-7a4c"],
+      [118,2,1370,110000,0,1,1,1,"https://www.icasas.ec/propiedad/270387"],
+      [119,2,1560,120000,0,0,0,0,"https://www.acbir-azuay.com/inmuebles/terrenos-lotes-venta-cuenca-valle-amplio-terreno-en-venta-sector-las-lagunas-de-el-valle-t271/5129/"],
+      [120,2,1980,178200,0,1,1,1,"https://www.acbir-azuay.com/inmuebles/terrenos-lotes-venta-cuenca-valle-bonito-terreno-Plano-1980m2-va%C2%ADa-el-valle-%24178200dlrs/4219/"],
+      [121,2,1608,67000,0,1,1,1,"https://www.acbir-azuay.com/inmuebles/terrenos-lotes-venta-cuenca-valle-hermoso-terreno-en-venta-1608m2-sector-lagunas-del-sol-el-valle/6955/"],
+      [122,2,983.32,79900,0,0,0,0,"https://www.acbir-azuay.com/inmuebles/terrenos-lotes-venta-cuenca-valle-terreno-en-venta-poloma-el-valle/7118/"],
+      [123,2,520,48500,0,1,1,0,"https://www.acbir-azuay.com/inmuebles/terrenos-lotes-venta-cuenca-valle-vendo-sitio-en-el-valle/252/"],
+      [124,2,644,79990,0,0,1,0,"https://www.acbir-azuay.com/inmuebles/terrenos-lotes-venta-cuenca-valle-venta-de-lotes-en-chilcapamba-listo-para-construir/5336/"],
+      [125,2,215,9900,0,1,1,0,"https://www.fazwaz.com.ec/propiedad-e-Inmueble-venta/terreno-parcela-en-venta-en-valle-azuay-u4119549"],
+      [126,2,6501.21,360000,0,1,1,1,"https://www.multicasainmobiliaria.com/inmuebles/terrenos-lotes-venta-azuay-cuenca-el-valle-en-venta-amplio-terreno-en-el-sector-el-valle-cuenca/4350/"],
+      [127,2,1320,105000,0,1,0,1,"https://www.multicasainmobiliaria.com/inmuebles/terrenos-lotes-venta-azuay-cuenca-el-valle-venta-de-terreno-%E2%80%93-sector-castilla-cruz-el-valle-2/4281/"],
+      [128,2,1685,60770,0,1,1,0,"https://www.multicasainmobiliaria.com/inmuebles/terrenos-lotes-venta-azuay-cuenca-el-valle-venta-de-terreno-en-el-valle-cuenca-ecuador/2553/"],
+      [129,2,2000,175000,0,1,1,0,"https://www.multicasainmobiliaria.com/inmuebles/terrenos-lotes-venta-azuay-cuenca-el-valle-terreno-a-credito/1008/"],
+      [130,2,983.23,79900,0,0,1,0,"https://www.acbir-azuay.com/inmuebles/terrenos-lotes-venta-cuenca-valle-terreno-en-venta-poloma-el-valle/7118/"],
+      [131,6,1305,650000,1,1,1,1,"https://casas.mitula.ec/adform/24301-256-7134-49754ad1522b-8156-19ad10c-dfd7?page=1&pos=0&t_sec=1&t_pvid=8363192c-319e-447d-be3c-5a75c4df67e5&hd=false"],
+      [132,6,985,270000,1,0,0,1,"https://casas.mitula.ec/adform/24301-256-7134-49754ad1522b-8156-19ad10c-dfd7?page=1&pos=0&t_sec=1&t_pvid=8363192c-319e-447d-be3c-5a75c4df67e5&hd=false"],
+      [133,6,318,470000,1,1,1,1,"https://casas.trovit.com.ec/detail/46dc81a3-0a1d-3322-8ae5-2581facaa0e3?t_pvid=7ed5dd34-431e-46ad-afdc-0d1517182044&page=1&t_sec=1&pos=4&search_terms=bat%C3%A1n&origin=2&type=direct&trovit_type=10&search_terms=bat%C3%A1n"],
+      [134,6,210,161000,1,0,0,1,"https://casas.trovit.com.ec/detail/01951ea4-7c2e-73e7-9e66-1fe80b0d842a?t_pvid=7ed5dd34-431e-46ad-afdc-0d1517182044&page=1&t_sec=1&pos=5&search_terms=bat%C3%A1n&origin=2&type=direct&trovit_type=10&search_terms=bat%C3%A1n"],
+      [135,6,294,230000,1,1,1,1,"https://www.facebook.com/groups/gringo.cuenca/posts/2157998864607089/"],
+      [136,4,453,180000,1,1,1,0,"Terreno en venta en El Batán | PROPERATI"],
+      [137,4,350,130000,1,1,1,1,"https://www.properati.com.ec/detalle/14032-32-6ff4-65905dd29f2a-19707a5-b161-7442"],
+      [138,4,4495,900000,1,1,1,1,"https://www.properati.com.ec/detalle/14032-32-116a-434f4a577c6f-bd95489f-8bcd-36f4"],
+      [139,4,570,295000,1,1,1,1,"https://www.properati.com.ec/detalle/14032-32-57d9-7ab2379e4ec0-578c045b-b05f-49a4"],
+      [140,4,1800,52000,1,1,1,1,"https://www.properati.com.ec/detalle/14032-32-9ea4-7bcb3044d46d-fe729d6b-90b4-30ed"],
+      [141,6,570,295000,1,1,0,1,"https://www.icasas.ec/propiedad/583f-b0c5-578c04c1-7ab2379e4f26-4a0a"],
+      [142,6,432,125000,1,1,1,1,"https://www.icasas.ec/propiedad/8755-b8b1-5b704e83-e295e6b26b98-4c8e"],
+      [143,6,2468,475000,0,0,0,1,"https://www.properati.com.ec/detalle/14032-32-dd54-2f17271edb85-79b360b3-92d0-3958"],
+      [144,6,246,179000,1,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/veclcain-bonita-villa-en-venta-sector-coliseo-mayor-cuenca-63048762.html?n_src=Listado&n_pg=1&n_pos=10"],
+      [145,6,283,350000,1,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/veclcain-casa-el-batan-147253188.html?n_src=Listado&n_pg=1&n_pos=15"],
+      [146,3,1600,192000,0,1,0,0,"https://www.icasas.ec/propiedad/eeed-ad77-190757f-33ea5588d7ee-7511"],
+      [147,3,6920,400000,0,0,1,0,"https://www.icasas.ec/propiedad/2c8-aa9e-197f5ca-14c526ad14-7605"],
+      [148,3,5600,550000,1,0,0,0,"https://casas.mitula.ec/adform/24301-256-7260-88423db469b3-bd1a-197d7ad-8197?page=1&pos=1&t_sec=1&t_pvid=d78113e6-1dff-4513-aa8e-94caab3c0e80&hd=false"],
+      [149,3,240,20000,1,0,0,1,"https://casas.mitula.ec/adform/24301-256-49af-10845bfa3a1a-c06d-90ff907a-7c25?page=1&pos=18&t_sec=1&t_pvid=d78113e6-1dff-4513-aa8e-94caab3c0e80&hd=false"],
+      [150,3,246.25,38000,0,0,1,1,"https://www.multicasainmobiliaria.com/inmuebles/terrenos-lotes-venta-azuay-cuenca-turi-venta-de-terreno-en-turi-cuenca-ecuador/2615/"],
+      [151,3,375,30000,0,0,0,0,"https://www.acbir-azuay.com/inmuebles/terrenos-lotes-venta-cuenca-turi-terrenos-de-venta-en-turi/4044/"],
+      [152,3,1749,310000,0,0,0,0,"https://www.icasas.ec/propiedad/6f50-a287-19a1c53-6f38c0d910c9-7469"],
+      [153,3,462,20000,1,1,1,1,"https://www.icasas.ec/propiedad/7bab-bff3-90ff9000-10845bfa39a0-4935"],
+      [154,3,1500,42000,0,1,1,1,"https://casas.mitula.ec/adform/24301-256-7547-b75688abec48-826e-19172b6-8d5a?page=1&pos=2&t_sec=1&t_pvid=b607008f-9d3f-461c-8721-4d688e8286f1&hd=false"],
+      [155,3,1900,35000,0,0,0,0,"https://casas.mitula.ec/adform/24301-256-7101-e484f4b05b22-9d4d-19172d6-6151?page=1&pos=3&t_sec=1&t_pvid=b607008f-9d3f-461c-8721-4d688e8286f1&hd=false"],
+      [156,3,766,160000,0,1,1,1,"venta Terreno Residencial en Turi, Cuenca (BRC21783)- icasas.ec"],
+      [157,3,224,28500,0,0,1,0,"https://www.icasas.ec/propiedad/cbc0-83c4-c4559e38-1b4b827d58d7-49c5"],
+      [158,3,2812,450000,0,0,1,0,"https://www.icasas.ec/propiedad/270965"],
+      [159,3,670,52000,0,0,1,0,"https://www.icasas.ec/propiedad/a942-93fe-19978fa-90ea7325aebc-787d"],
+      [160,3,240,20000,0,0,1,0,"https://www.icasas.ec/propiedad/7bab-bff3-90ff9000-10845bfa39a0-4935"],
+      [161,3,5000,250000,0,0,1,1,"https://www.icasas.ec/propiedad/142f-bcab-1907580-de6360a38b62-7732"],
+      [162,3,769.88,84000,0,1,1,1,"https://www.icasas.ec/propiedad/f7c8-8ac8-1991164-53cd148e0c45-7109"],
+      [163,3,598.94,164000,0,0,0,1,"https://www.icasas.ec/propiedad/77f9-a664-19a9eb8-bcf78cbf9d8c-77db"],
+      [164,3,1800,640000,0,0,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-hermoso-terreno-en-venta-la-autopista-146247899.html?n_src=Listado&n_pg=1&n_pos=1"],
+      [165,3,293,75000,0,0,0,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-en-venta-a-poca-distancia-del-mirador-de-turi-147761833.html?n_src=Listado&n_pg=1&n_pos=5"],
+      [166,0,213,16036,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-lotes-en-venta-sector-san-juan-santa-isabel-9-14-145777469.html?n_src=Listado&n_pg=1&n_pos=1"],
+      [167,0,315,20265,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-lotes-en-venta-sector-san-juan-santa-isabel-6-18-145777305.html?n_src=Listado&n_pg=1&n_pos=2"],
+      [168,0,207,20265,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-lotes-en-venta-sector-san-juan-santa-isabel-6-19-145777368.html?n_src=Listado&n_pg=1&n_pos=3"],
+      [169,0,1230.4,25000,0,0,0,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-en-venta-sector-paz-de-portovelo-yunguilla-146455477.html?n_src=Listado&n_pg=1&n_pos=4"],
+      [170,0,336,25200,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-lote-en-venta-santa-isabel-azuay-centro-5-1-3-145780382.html?n_src=Listado&n_pg=1&n_pos=5"],
+      [171,0,345,25939,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-lote-en-venta-santa-isabel-azuay-centro-145777503.html?n_src=Listado&n_pg=1&n_pos=6"],
+      [172,0,345,26483,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-lote-en-venta-santa-isabel-azuay-centro-145780312.html?n_src=Listado&n_pg=1&n_pos=7"],
+      [173,0,361,27097,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-lote-en-venta-santa-isabel-azuay-centro-5-1-1-145780223.html?n_src=Listado&n_pg=1&n_pos=8"],
+      [174,0,454,34056,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-lotes-en-venta-sector-san-juan-santa-isabel-8-1-145739259.html?n_src=Listado&n_pg=1&n_pos=9"],
+      [175,0,958,45000,0,0,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-lote-en-yunguilla-a-pocos-m-de-la-via-147945498.html?n_src=Listado&n_pg=1&n_pos=10"],
+      [176,0,1247,47000,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-en-venta-sector-san-antonio-yunguilla-147434506.html?n_src=Listado&n_pg=1&n_pos=11"],
+      [177,0,1060,47697,0,0,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-lotes-de-terreno-en-venta-en-catavina-148267647.html?n_src=Listado&n_pg=1&n_pos=12"],
+      [178,0,2758,48000,0,0,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-en-venta-terreno-de-2758-en-yunguilla-san-nicolas-147541669.html?n_src=Listado&n_pg=1&n_pos=13"],
+      [179,0,4200,48500,0,0,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-amplio-terreno-de-venta-sector-rircay-yunguilla-t467-147655569.html?n_src=Listado&n_pg=1&n_pos=14"],
+      [180,0,3517,59789,0,0,1,0,"http://plusvalia.com/propiedades/clasificado/vecltein-hermosos-lotes-en-venta-en-yungilla-146258351.html?n_src=Listado&n_pg=1&n_pos=15"],
+      [181,0,4005,56070,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-espectaculares-terrenos-en-venta.-en-la-mejor-zona-63843968.html?n_src=Listado&n_pg=1&n_pos=16"],
+      [182,0,1956,58960,0,0,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-vendo-3-lotes-de-terreno-en-yunguilla-sector-los-147927057.html?n_src=Listado&n_pg=1&n_pos=17"],
+      [183,0,2500,75000,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-Plano-de-venta-sector-yunguilla-t409-147791738.html?n_src=Listado&n_pg=1&n_pos=18"],
+      [184,0,2522,75664,0,1,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-lotes-de-venta-en-yunguilla-azuay-sector-parque-143422301.html?n_src=Listado&n_pg=1&n_pos=19"],
+      [185,0,1766,76000,0,0,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-se-vende-lote-en-yunguilla-sector-san-antonio-147434789.html?n_src=Listado&n_pg=1&n_pos=20"],
+      [186,0,1597,130000,0,0,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-en-venta-con-casa-de-eventos-yunguilla-147633238.html?n_src=Listado&n_pg=1&n_pos=24&utm_source=share&utm_medium=copyLink&utm_campaign=property_share"],
+      [187,0,1969,118146,0,0,0,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-lotes-en-venta-con-todas-las-obras-en-yunguilla-143826861.html?n_src=Listado&n_pg=1&n_pos=23&utm_source=share&utm_medium=copyLink&utm_campaign=property_share"],
+      [188,0,9691,115000,0,0,0,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-en-venta-sector-lentag-yunguilla-146981103.html?n_src=Listado&n_pg=1&n_pos=22&utm_source=share&utm_medium=copyLink&utm_campaign=property_share"],
+      [189,0,5000,90000,0,0,0,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-vendo-terreno-en-yunguilla-a-$18-el-m-sup2-146994925.html?n_src=Listado&n_pg=1&n_pos=21&utm_source=share&utm_medium=copyLink&utm_campaign=property_share"],
+      [190,0,3009,144990,0,0,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-se-vende-lote-en-yunguilla-sector-san-antonio-147434789.html?n_src=Listado&n_pg=1&n_pos=20&utm_source=share&utm_medium=copyLink&utm_campaign=property_share"],
+      [191,0,4200,48500,0,1,1,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein-amplio-terreno-de-venta-sector-rircay-yunguilla-t467-147655569.html?n_src=Listado&n_pg=1&n_pos=32&utm_source=share&utm_medium=copyLink&utm_campaign=property_share"],
+      [192,0,6660,150000,0,0,0,0,"https://www.plusvalia.com/propiedades/clasificado/vecltein--terreno-en-venta-en-yunguilla!-zona-de-alta-plusvalia-146919442.html?n_src=Listado&n_pg=1&n_pos=31&utm_source=share&utm_medium=copyLink&utm_campaign=property_share"],
+      [193,0,5000,90000,0,0,0,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-vendo-terreno-en-yunguilla-a-$18-el-m-sup2-146994925.html?n_src=Listado&n_pg=1&n_pos=30&utm_source=share&utm_medium=copyLink&utm_campaign=property_share"],
+      [194,0,1956,58860,0,0,0,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-vendo-3-lotes-de-terreno-en-yunguilla-sector-los-147927057.html?n_src=Listado&n_pg=1&n_pos=29&utm_source=share&utm_medium=copyLink&utm_campaign=property_share"],
+      [195,0,5000,250000,0,0,1,1,"https://www.plusvalia.com/propiedades/clasificado/vecltein-terreno-exclusivo-en-venta-5.000-m-sup2--lotizable-la-147931364.html?n_src=Listado&n_pg=1&n_pos=28&utm_source=share&utm_medium=copyLink&utm_campaign=property_share"]
+    ];
+
+    /**
+     * Extrae un dominio limpio si el texto es URL válida (http/https).
+     */
+    function parseUrlInfo(rawUrl) {
+      const text = String(rawUrl || '').trim();
+      if (/^https?:\/\//i.test(text)) {
+        try {
+          const parsed = new URL(text);
+          const domain = parsed.hostname.replace(/^www\./i, '');
+          return { isUrl: true, href: text, domain, label: domain };
+        } catch (_err) {
+          return { isUrl: false, href: '', domain: '', label: text };
+        }
+      }
+      return { isUrl: false, href: '', domain: '', label: text };
+    }
+
+    // Dataset normalizado en memoria con Valor / Metraje recalculado
+    const DATASET = RAW_DATA.map(([id, pIdx, metraje, valor, urbano, alcantarillado, servicios, plano, url]) => {
+      const parroquiaKey = PARROQUIAS[pIdx];
+      const urlInfo = parseUrlInfo(url);
+      return {
+        id,
+        parroquia: parroquiaKey,
+        parroquiaLabel: PARROQUIA_LABELS[parroquiaKey],
+        metraje,
+        valor,
+        valor_m2: valor / metraje,
+        urbano,
+        alcantarillado,
+        servicios,
+        plano,
+        url,
+        isUrl: urlInfo.isUrl,
+        domain: urlInfo.domain,
+        urlLabel: urlInfo.label
+      };
+    });
+
+    // =========================================================================
+    // 2. ESTADO REACTIVO DE LA APLICACIÓN
+    // =========================================================================
+    const DEFAULT_STATE = {
+      metric: 'avg',
+      parroquia: 'all',
+      servicios: 'all',
+      zona: 'all',
+      alcantarillado: 'all',
+      plano: 'all',
+      maxBudget: 8000000,
+      maxArea: 85000,
+      logScaleX: true,
+      isolateMap: true,
+      // Estado del Explorador Individual de Lotes
+      lotSearch: '',
+      lotSort: 'm2_asc',
+      lotPageSize: 12,
+      lotPage: 1,
+      lotView: 'cards',
+      selectedLotId: null
+    };
+
+    const state = { ...DEFAULT_STATE };
+
+    let map = null;
+    let polygonsLayer = null;
+    let polygonByKey = {};
+    let chartBar = null;
+    let chartCombo = null;
+    let chartScatter = null;
+    let osmFetchRunId = 0;
+
+    // =========================================================================
+    // 3. UTILIDADES ESTADÍSTICAS, FORMATO Y ESCAPE HTML
+    // =========================================================================
+    const METRIC_META = {
+      avg: { label: 'Promedio $/m²', short: 'Prom. $/m²', field: 'avgM2' },
+      median: { label: 'Mediana $/m²', short: 'Mediana $/m²', field: 'medianM2' },
+      weighted: { label: 'Ponderado $/m²', short: 'Ponderado $/m²', field: 'weightedM2' }
+    };
+
+    function cloneFeature(feature, sourceTag) {
+      return {
+        type: 'Feature',
+        properties: {
+          key: feature.properties.key,
+          label: feature.properties.label,
+          tipo: feature.properties.tipo,
+          source: sourceTag || feature.properties.source || 'fallback'
+        },
+        geometry: feature.geometry
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function calcMean(arr) {
+      if (!arr.length) return 0;
+      let sum = 0;
+      for (let i = 0; i < arr.length; i++) sum += arr[i];
+      return sum / arr.length;
+    }
+
+    function calcMedian(arr) {
+      if (!arr.length) return 0;
+      const sorted = arr.slice().sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    }
+
+    function fmtUSD(val, decimals = 0) {
+      if (!Number.isFinite(val)) return '—';
+      return '$' + val.toLocaleString('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function fmtNum(val, decimals = 0) {
+      if (!Number.isFinite(val)) return '—';
+      return val.toLocaleString('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function getPriceColor(priceM2) {
+      if (priceM2 <= 60) return '#059669';  // Emerald
+      if (priceM2 <= 150) return '#f59e0b'; // Amber
+      if (priceM2 <= 300) return '#f97316'; // Orange
+      return '#e11d48';                     // Rose
+    }
+
+    function getPriceBadgeClasses(priceM2) {
+      if (priceM2 <= 60) return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+      if (priceM2 <= 150) return 'bg-amber-50 text-amber-800 border-amber-200';
+      if (priceM2 <= 300) return 'bg-orange-50 text-orange-800 border-orange-200';
+      return 'bg-rose-50 text-rose-800 border-rose-200';
+    }
+
+    function getActiveMetricValue(summaryObj) {
+      return summaryObj[METRIC_META[state.metric].field];
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    // =========================================================================
+    // 4. FILTRADO Y AGREGACIÓN DE DATOS
+    // =========================================================================
+    function getFilteredData(ignoreParroquia = false) {
+      return DATASET.filter((d) => {
+        if (!ignoreParroquia && state.parroquia !== 'all' && d.parroquia !== state.parroquia) return false;
+        if (state.servicios !== 'all' && String(d.servicios) !== state.servicios) return false;
+        if (state.zona !== 'all' && String(d.urbano) !== state.zona) return false;
+        if (state.alcantarillado !== 'all' && String(d.alcantarillado) !== state.alcantarillado) return false;
+        if (state.plano !== 'all' && String(d.plano) !== state.plano) return false;
+        if (d.valor > state.maxBudget) return false;
+        if (d.metraje > state.maxArea) return false;
+        return true;
+      });
+    }
+
+    function aggregateByParroquia(rows) {
+      const grouped = new Map();
+      rows.forEach((r) => {
+        if (!grouped.has(r.parroquia)) grouped.set(r.parroquia, []);
+        grouped.get(r.parroquia).push(r);
+      });
+
+      const summaries = [];
+      grouped.forEach((items, key) => {
+        const m2List = items.map((i) => i.valor_m2);
+        const valList = items.map((i) => i.valor);
+        const areaList = items.map((i) => i.metraje);
+        const sumVal = valList.reduce((acc, v) => acc + v, 0);
+        const sumArea = areaList.reduce((acc, a) => acc + a, 0);
+
+        summaries.push({
+          key,
+          label: PARROQUIA_LABELS[key],
+          n: items.length,
+          avgM2: calcMean(m2List),
+          medianM2: calcMedian(m2List),
+          weightedM2: sumArea > 0 ? sumVal / sumArea : 0,
+          minM2: Math.min(...m2List),
+          maxM2: Math.max(...m2List),
+          avgValor: calcMean(valList),
+          medianValor: calcMedian(valList),
+          avgMetraje: calcMean(areaList),
+          sumMetraje: sumArea
+        });
+      });
+
+      return summaries;
+    }
+
+    // =========================================================================
+    // 5. CARGADOR DE LÍMITES EXACTOS DESDE OPENSTREETMAP (NOMINATIM + CACHÉ)
+    // =========================================================================
+    function readOsmCache() {
+      try {
+        const raw = localStorage.getItem(OSM_CACHE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (_err) {
+        return {};
+      }
+    }
+
+    function writeOsmCache(cacheObj) {
+      try {
+        localStorage.setItem(OSM_CACHE_KEY, JSON.stringify(cacheObj));
+      } catch (_err) {
+        // Ignorar si localStorage está restringido o lleno
+      }
+    }
+
+    function clearOsmCache() {
+      try {
+        localStorage.removeItem(OSM_CACHE_KEY);
+      } catch (_err) {
+        // Ignorar si localStorage no está disponible
+      }
+    }
+
+    /**
+     * Aplica las geometrías OSM cacheadas inmediatamente al iniciar.
+     */
+    function applyCachedOsmBoundaries() {
+      const cache = readOsmCache();
+      let loadedCount = 0;
+      PARROQUIAS.forEach((key) => {
+        const entry = cache[key];
+        if (
+          entry &&
+          entry.source === 'osm' &&
+          entry.geometry &&
+          (entry.geometry.type === 'Polygon' || entry.geometry.type === 'MultiPolygon')
+        ) {
+          ACTIVE_POLYGONS[key] = {
+            type: 'Feature',
+            properties: {
+              key,
+              label: PARROQUIA_LABELS[key],
+              tipo: PARROQUIA_TYPES[key],
+              source: 'osm'
+            },
+            geometry: entry.geometry
+          };
+          loadedCount++;
+        }
+      });
+      return loadedCount;
+    }
+
+    function updateOsmStatusUI(isLoading, progressCount = 0) {
+      const badge = document.getElementById('osm-status-badge');
+      const dot = document.getElementById('osm-status-dot');
+      const text = document.getElementById('osm-status-text');
+      const total = PARROQUIAS.length;
+
+      const osmCount = PARROQUIAS.filter(
+        (k) => ACTIVE_POLYGONS[k] && ACTIVE_POLYGONS[k].properties.source === 'osm'
+      ).length;
+      const fallbackCount = total - osmCount;
+
+      if (isLoading) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+        text.textContent = `Cargando límites OSM (${progressCount}/${total})...`;
+        return;
+      }
+
+      if (osmCount === total) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        text.textContent = `Límites OSM (${osmCount}/${total})`;
+      } else if (osmCount > 0) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-sky-50 text-sky-800 border border-sky-200';
+        dot.className = 'w-2 h-2 rounded-full bg-sky-500';
+        text.textContent = `OSM (${osmCount}/${total}) · ${fallbackCount} respaldo`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        text.textContent = `Límites locales (${fallbackCount}/${total})`;
+      }
+    }
+
+    /**
+     * Evalúa candidatos devueltos por Nominatim bajo filtros estrictos de geometría y distancia.
+     */
+    function pickBestNominatimCandidate(results, spec) {
+      if (!Array.isArray(results) || !results.length) return null;
+
+      const [expLat, expLon] = spec.expectedCenter;
+      const valid = [];
+
+      results.forEach((item) => {
+        if (!item || !item.geojson) return;
+        const gType = item.geojson.type;
+        if (gType !== 'Polygon' && gType !== 'MultiPolygon') return;
+
+        let centerLat = parseFloat(item.lat);
+        let centerLon = parseFloat(item.lon);
+        let bboxArea = 0;
+        let maxSpan = 0;
+
+        if (Array.isArray(item.boundingbox) && item.boundingbox.length === 4) {
+          const south = parseFloat(item.boundingbox[0]);
+          const north = parseFloat(item.boundingbox[1]);
+          const west = parseFloat(item.boundingbox[2]);
+          const east = parseFloat(item.boundingbox[3]);
+          if ([south, north, west, east].every(Number.isFinite)) {
+            centerLat = (south + north) / 2;
+            centerLon = (west + east) / 2;
+            const dLat = Math.abs(north - south);
+            const dLon = Math.abs(east - west);
+            bboxArea = dLat * dLon;
+            maxSpan = Math.max(dLat, dLon);
+          }
+        }
+
+        if (!Number.isFinite(centerLat) || !Number.isFinite(centerLon)) return;
+        const dist = Math.hypot(centerLat - expLat, centerLon - expLon);
+        if (dist > spec.maxDistDeg) return;
+
+        // Evitar capturar polígonos gigantes (ej. todo el cantón) para El Batán (urbana)
+        if (spec.preferSmaller && maxSpan > 0.14) return;
+
+        const isAdminBoundary = item.class === 'boundary' && item.type === 'administrative';
+        const isBoundaryAny = item.class === 'boundary' || item.class === 'place';
+
+        valid.push({
+          item,
+          dist,
+          bboxArea,
+          isAdminBoundary,
+          isBoundaryAny
+        });
+      });
+
+      if (!valid.length) return null;
+
+      valid.sort((a, b) => {
+        if (a.isAdminBoundary !== b.isAdminBoundary) return a.isAdminBoundary ? -1 : 1;
+        if (a.isBoundaryAny !== b.isBoundaryAny) return a.isBoundaryAny ? -1 : 1;
+        if (spec.preferSmaller) {
+          // Para parroquias urbanas pequeñas (El Batán), preferir polígonos compactos y cercanos
+          if (Math.abs(a.bboxArea - b.bboxArea) > 1e-6) return a.bboxArea - b.bboxArea;
+          return a.dist - b.dist;
+        }
+        // Para parroquias rurales / cantones, preferir el área administrativa más completa
+        if (Math.abs(b.bboxArea - a.bboxArea) > 1e-6) return b.bboxArea - a.bboxArea;
+        return a.dist - b.dist;
+      });
+
+      return valid[0].item.geojson;
+    }
+
+    /**
+     * Consulta secuencialmente a Nominatim (respetando ~1150 ms entre peticiones)
+     * para obtener los polígonos reales de cada parroquia no cacheada.
+     */
+    async function loadOsmBoundaries(forceReload = false) {
+      const currentRun = ++osmFetchRunId;
+
+      if (forceReload) {
+        clearOsmCache();
+        PARROQUIAS.forEach((key) => {
+          ACTIVE_POLYGONS[key] = cloneFeature(FALLBACK_POLYGONS[key], 'fallback');
+        });
+        const filteredRows = getFilteredData(false);
+        const contextSummaries = aggregateByParroquia(getFilteredData(true));
+        updateMap(contextSummaries, filteredRows, false);
+      }
+
+      const cache = readOsmCache();
+      const pendingSpecs = OSM_QUERY_SPECS.filter((spec) => {
+        const current = ACTIVE_POLYGONS[spec.key];
+        return !current || current.properties.source !== 'osm';
+      });
+
+      if (!pendingSpecs.length) {
+        updateOsmStatusUI(false);
+        return;
+      }
+
+      let processed = PARROQUIAS.length - pendingSpecs.length;
+      updateOsmStatusUI(true, processed);
+
+      let hasMadeRequest = false;
+
+      for (const spec of pendingSpecs) {
+        if (currentRun !== osmFetchRunId) return;
+
+        let foundGeojson = null;
+
+        for (const query of spec.queries) {
+          if (currentRun !== osmFetchRunId) return;
+
+          if (hasMadeRequest) {
+            await sleep(1150);
+          }
+          if (currentRun !== osmFetchRunId) return;
+          hasMadeRequest = true;
+
+          const url =
+            'https://nominatim.openstreetmap.org/search?format=json&polygon_geojson=1&polygon_threshold=0.0004' +
+            '&countrycodes=ec&viewbox=-79.75,-2.72,-78.80,-3.48&bounded=1&limit=8&q=' +
+            encodeURIComponent(query);
+
+          try {
+            const resp = await fetch(url, {
+              method: 'GET',
+              headers: { 'Accept': 'application/json' }
+            });
+            if (!resp.ok) continue;
+            const json = await resp.json();
+            const candidate = pickBestNominatimCandidate(json, spec);
+            if (candidate) {
+              foundGeojson = candidate;
+              break;
+            }
+          } catch (_err) {
+            // Fallo de red o CORS: mantener respaldo local sin interrumpir la aplicación
+          }
+        }
+
+        if (currentRun !== osmFetchRunId) return;
+
+        if (foundGeojson) {
+          ACTIVE_POLYGONS[spec.key] = {
+            type: 'Feature',
+            properties: {
+              key: spec.key,
+              label: PARROQUIA_LABELS[spec.key],
+              tipo: PARROQUIA_TYPES[spec.key],
+              source: 'osm'
+            },
+            geometry: foundGeojson
+          };
+          cache[spec.key] = {
+            source: 'osm',
+            geometry: foundGeojson,
+            fetchedAt: Date.now()
+          };
+          writeOsmCache(cache);
+
+          // Actualización en caliente del mapa (re-enfocando si esta parroquia está seleccionada)
+          const filteredRows = getFilteredData(false);
+          const contextSummaries = aggregateByParroquia(getFilteredData(true));
+          const shouldRezoom = state.parroquia === spec.key;
+          updateMap(contextSummaries, filteredRows, shouldRezoom);
+        }
+
+        processed++;
+        updateOsmStatusUI(true, processed);
+      }
+
+      if (currentRun === osmFetchRunId) {
+        updateOsmStatusUI(false);
+      }
+    }
+
+    // =========================================================================
+    // 6. MAPA LEAFLET (ESRI WORLD STREET MAP + FALLBACK OSM + POLÍGONOS)
+    // =========================================================================
+    function initMap() {
+      try {
+        map = L.map('map', {
+          center: [-3.04, -79.15],
+          zoom: 10,
+          scrollWheelZoom: true
+        });
+
+        // Capa base principal: Esri World Street Map (sin API key)
+        const esriTiles = L.tileLayer(
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+          {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 18
+          }
+        );
+
+        // Respaldo automático a OpenStreetMap si Esri presenta error de carga
+        let fallbackLoaded = false;
+        esriTiles.on('tileerror', () => {
+          if (!fallbackLoaded && map) {
+            fallbackLoaded = true;
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+              attribution: '&copy; OpenStreetMap contributors',
+              maxZoom: 18
+            }).addTo(map);
+          }
+        });
+
+        esriTiles.addTo(map);
+        polygonsLayer = L.layerGroup().addTo(map);
+      } catch (err) {
+        console.error('Error al inicializar el mapa Leaflet:', err);
+      }
+    }
+
+    function focusMapOnSelection(animate = true) {
+      if (!map) return;
+      try {
+        if (state.parroquia !== 'all' && polygonByKey[state.parroquia]) {
+          const bounds = polygonByKey[state.parroquia].getBounds();
+          const maxZ = state.parroquia === 'El Batan'
+            ? 14
+            : (state.parroquia === 'Ricaurte' || state.parroquia === 'Turi' ? 13 : 12);
+          if (animate) {
+            map.flyToBounds(bounds, { padding: [36, 36], maxZoom: maxZ, duration: 0.75 });
+          } else {
+            map.fitBounds(bounds, { padding: [36, 36], maxZoom: maxZ });
+          }
+          return;
+        }
+
+        const activeLayers = Object.values(polygonByKey);
+        if (activeLayers.length > 0) {
+          const group = L.featureGroup(activeLayers);
+          if (animate) {
+            map.flyToBounds(group.getBounds(), { padding: [28, 28], maxZoom: 11, duration: 0.75 });
+          } else {
+            map.fitBounds(group.getBounds(), { padding: [28, 28], maxZoom: 11 });
+          }
+        }
+      } catch (err) {
+        console.error('Error al enfocar mapa:', err);
+      }
+    }
+
+    function updateMap(contextSummaries, filteredRows, shouldZoom = false) {
+      const overlay = document.getElementById('map-empty-overlay');
+      const focusBadge = document.getElementById('map-focus-badge');
+      const mapTitle = document.getElementById('map-title');
+
+      if (!map || !polygonsLayer) return;
+
+      try {
+        polygonsLayer.clearLayers();
+        polygonByKey = {};
+
+        if (!filteredRows.length || !contextSummaries.length) {
+          overlay.classList.remove('hidden');
+          focusBadge.classList.add('hidden');
+          mapTitle.textContent = 'Mapa por Parroquia — Sin resultados';
+          return;
+        }
+        overlay.classList.add('hidden');
+
+        // Dibujar solo la parroquia seleccionada si "Solo parroquia activa" está marcado
+        const toDraw = (state.parroquia !== 'all' && state.isolateMap)
+          ? contextSummaries.filter((s) => s.key === state.parroquia)
+          : contextSummaries.slice();
+
+        // Orden de dibujo para que las parroquias urbanas/pequeñas queden accesibles encima
+        const drawOrder = ['Santa Isabel', 'San Joaquin', 'Tarqui', 'El Valle', 'Turi', 'Ricaurte', 'El Batan'];
+        toDraw.sort((a, b) => drawOrder.indexOf(a.key) - drawOrder.indexOf(b.key));
+
+        toDraw.forEach((s) => {
+          const feature = ACTIVE_POLYGONS[s.key] || FALLBACK_POLYGONS[s.key];
+          if (!feature) return;
+
+          const metricVal = getActiveMetricValue(s);
+          const color = getPriceColor(metricVal);
+          const isSelected = state.parroquia === s.key;
+          const isDimmed = state.parroquia !== 'all' && !isSelected;
+          const isOsm = feature.properties && feature.properties.source === 'osm';
+
+          const baseStyle = {
+            color: isSelected ? '#0f172a' : '#ffffff',
+            weight: isSelected ? 3 : 1.8,
+            opacity: isDimmed ? 0.45 : 1,
+            fillColor: color,
+            fillOpacity: isSelected ? 0.54 : (isDimmed ? 0.16 : 0.46)
+          };
+
+          const geoLayer = L.geoJSON(feature, {
+            style: () => baseStyle
+          });
+
+          const sourceBadgeHtml = isOsm
+            ? '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Límite exacto OpenStreetMap</span>'
+            : '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-semibold">Límite referencial local</span>';
+
+          const popupHtml = `
+            <div class="font-sans text-xs min-w-[220px] space-y-1.5">
+              <div class="flex items-start justify-between gap-2 border-b border-slate-200 pb-1.5">
+                <div>
+                  <strong class="text-sm text-slate-900 block">${escapeHtml(s.label)}</strong>
+                  <span class="text-[10px] text-slate-500">${escapeHtml(PARROQUIA_TYPES[s.key])}</span>
+                </div>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white shrink-0" style="background:${color}">${s.n} lotes</span>
+              </div>
+              <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-slate-600">
+                <span>Prom. $/m²:</span><strong class="text-right text-slate-900">${fmtUSD(s.avgM2, 2)}</strong>
+                <span>Mediana $/m²:</span><strong class="text-right text-slate-900">${fmtUSD(s.medianM2, 2)}</strong>
+                <span>Ponderado $/m²:</span><strong class="text-right text-slate-900">${fmtUSD(s.weightedM2, 2)}</strong>
+                <span>Valor prom.:</span><strong class="text-right text-slate-900">${fmtUSD(s.avgValor, 0)}</strong>
+                <span>Valor mediano:</span><strong class="text-right text-slate-900">${fmtUSD(s.medianValor, 0)}</strong>
+                <span>Metraje prom.:</span><strong class="text-right text-slate-900">${fmtNum(s.avgMetraje, 0)} m²</strong>
+              </div>
+              <div class="pt-1 border-t border-slate-100 flex items-center justify-between gap-2">
+                ${sourceBadgeHtml}
+              </div>
+              <div class="text-[10px] text-slate-400">
+                ${isSelected ? 'Clic para volver a ver todas las parroquias' : 'Clic para acercar y filtrar esta parroquia'}
+              </div>
+            </div>
+          `;
+
+          geoLayer.eachLayer((layer) => {
+            layer.bindPopup(popupHtml);
+            layer.bindTooltip(
+              `<div class="text-[11px] font-bold text-slate-900 whitespace-nowrap">${escapeHtml(s.label)} <span style="color:${color}">· ${fmtUSD(metricVal, 0)}/m²</span></div>`,
+              {
+                permanent: isSelected || state.parroquia === 'all',
+                direction: 'center',
+                opacity: isDimmed ? 0.35 : 0.94
+              }
+            );
+
+            layer.on('mouseover', () => {
+              if (!isSelected) {
+                layer.setStyle({ weight: 2.8, color: '#0f172a', fillOpacity: 0.64 });
+              }
+            });
+            layer.on('mouseout', () => {
+              layer.setStyle(baseStyle);
+            });
+            layer.on('click', () => {
+              toggleParroquiaFilter(s.key);
+            });
+          });
+
+          geoLayer.addTo(polygonsLayer);
+          polygonByKey[s.key] = geoLayer;
+        });
+
+        // Actualizar tarjeta flotante de enfoque
+        if (state.parroquia !== 'all') {
+          const activeSummary = contextSummaries.find((s) => s.key === state.parroquia);
+          if (activeSummary) {
+            const mVal = getActiveMetricValue(activeSummary);
+            const c = getPriceColor(mVal);
+            mapTitle.textContent = `Mapa enfocado: ${activeSummary.label}`;
+            document.getElementById('map-focus-dot').style.background = c;
+            document.getElementById('map-focus-name').textContent = activeSummary.label;
+            document.getElementById('map-focus-meta').textContent = `${fmtUSD(mVal, 2)}/m² · ${activeSummary.n} lotes`;
+            focusBadge.classList.remove('hidden');
+          } else {
+            focusBadge.classList.add('hidden');
+          }
+        } else {
+          mapTitle.textContent = 'Mapa por Parroquia — Cuenca y Santa Isabel';
+          focusBadge.classList.add('hidden');
+        }
+
+        if (shouldZoom) {
+          focusMapOnSelection(true);
+        }
+      } catch (err) {
+        console.error('Error al actualizar el mapa:', err);
+      }
+    }
+
+    // =========================================================================
+    // 7. GRÁFICOS CHART.JS (BARRAS, COMBINADO Y DISPERSIÓN CON CLIC A LOTE)
+    // =========================================================================
+    function updateBarChart(contextSummaries, filteredRows) {
+      const overlay = document.getElementById('bar-empty-overlay');
+      const titleEl = document.getElementById('bar-chart-title');
+      const meta = METRIC_META[state.metric];
+      titleEl.textContent = `${meta.label} por Parroquia`;
+
+      try {
+        if (!filteredRows.length || !contextSummaries.length) {
+          overlay.classList.remove('hidden');
+          if (chartBar) { chartBar.destroy(); chartBar = null; }
+          return;
+        }
+        overlay.classList.add('hidden');
+
+        const sorted = contextSummaries.slice().sort((a, b) => getActiveMetricValue(a) - getActiveMetricValue(b));
+        const labels = sorted.map((s) => s.label);
+        const values = sorted.map((s) => Number(getActiveMetricValue(s).toFixed(2)));
+
+        const bgColors = sorted.map((s) => {
+          const base = getPriceColor(getActiveMetricValue(s));
+          return (state.parroquia !== 'all' && state.parroquia !== s.key) ? base + '38' : base + 'D9';
+        });
+
+        const borderColors = sorted.map((s) => (state.parroquia === s.key ? '#0f172a' : getPriceColor(getActiveMetricValue(s))));
+        const borderWidths = sorted.map((s) => (state.parroquia === s.key ? 2.5 : 1));
+
+        const ctx = document.getElementById('chart-price-m2').getContext('2d');
+        if (chartBar) chartBar.destroy();
+
+        chartBar = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: meta.label,
+              data: values,
+              backgroundColor: bgColors,
+              borderColor: borderColors,
+              borderWidth: borderWidths,
+              borderRadius: 6,
+              barPercentage: 0.72
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            onClick: (_event, elements) => {
+              if (elements.length > 0) {
+                toggleParroquiaFilter(sorted[elements[0].index].key);
+              }
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                padding: 10,
+                cornerRadius: 8,
+                callbacks: {
+                  label: (ctxItem) => {
+                    const s = sorted[ctxItem.dataIndex];
+                    return [
+                      ` ${meta.label}: ${fmtUSD(getActiveMetricValue(s), 2)}/m²`,
+                      ` Terrenos: ${s.n}`,
+                      ` Valor prom.: ${fmtUSD(s.avgValor, 0)}`
+                    ];
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                beginAtZero: true,
+                grid: { color: '#f1f5f9' },
+                ticks: { color: '#64748b', font: { size: 11 }, callback: (v) => '$' + fmtNum(v) }
+              },
+              y: {
+                grid: { display: false },
+                ticks: { color: '#1e293b', font: { size: 12, weight: '600' } }
+              }
+            }
+          }
+        });
+      } catch (err) {
+        console.error('Error al actualizar gráfico de barras:', err);
+      }
+    }
+
+    function updateComboChart(filteredSummaries) {
+      const overlay = document.getElementById('combo-empty-overlay');
+      try {
+        if (!filteredSummaries.length) {
+          overlay.classList.remove('hidden');
+          if (chartCombo) { chartCombo.destroy(); chartCombo = null; }
+          return;
+        }
+        overlay.classList.add('hidden');
+
+        const sorted = filteredSummaries.slice().sort((a, b) => b.avgMetraje - a.avgMetraje);
+        const labels = sorted.map((s) => s.label);
+        const avgAreas = sorted.map((s) => Math.round(s.avgMetraje));
+        const avgVals = sorted.map((s) => Math.round(s.avgValor));
+
+        const ctx = document.getElementById('chart-combo').getContext('2d');
+        if (chartCombo) chartCombo.destroy();
+
+        chartCombo = new Chart(ctx, {
+          data: {
+            labels,
+            datasets: [
+              {
+                type: 'line',
+                label: 'Valor promedio (USD)',
+                data: avgVals,
+                yAxisID: 'yValor',
+                borderColor: '#e11d48',
+                backgroundColor: '#e11d48',
+                borderWidth: 2.5,
+                pointRadius: 4.5,
+                pointHoverRadius: 6.5,
+                pointBackgroundColor: '#ffffff',
+                pointBorderColor: '#e11d48',
+                pointBorderWidth: 2.5,
+                tension: 0.25,
+                order: 1
+              },
+              {
+                type: 'bar',
+                label: 'Metraje promedio (m²)',
+                data: avgAreas,
+                yAxisID: 'yMetraje',
+                backgroundColor: 'rgba(249, 115, 22, 0.78)',
+                hoverBackgroundColor: 'rgba(234, 88, 12, 0.92)',
+                borderColor: '#ea580c',
+                borderWidth: 1,
+                borderRadius: 6,
+                barPercentage: 0.62,
+                order: 2
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                position: 'top',
+                labels: { usePointStyle: true, boxWidth: 10, color: '#334155', font: { size: 11, weight: '600' } }
+              },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                padding: 10,
+                cornerRadius: 8,
+                callbacks: {
+                  label: (item) => item.dataset.yAxisID === 'yValor'
+                    ? ` Valor promedio: ${fmtUSD(item.parsed.y, 0)}`
+                    : ` Metraje promedio: ${fmtNum(item.parsed.y, 0)} m²`
+                }
+              }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: '#334155', font: { size: 11, weight: '500' } } },
+              yValor: {
+                type: 'linear',
+                position: 'left',
+                beginAtZero: true,
+                title: { display: true, text: 'Valor promedio (USD)', color: '#be123c', font: { size: 11, weight: '600' } },
+                grid: { color: '#f1f5f9' },
+                ticks: { color: '#be123c', font: { size: 11 }, callback: (v) => (v >= 1000 ? '$' + (v / 1000).toFixed(0) + 'k' : '$' + v) }
+              },
+              yMetraje: {
+                type: 'linear',
+                position: 'right',
+                beginAtZero: true,
+                title: { display: true, text: 'Metraje promedio (m²)', color: '#c2410c', font: { size: 11, weight: '600' } },
+                grid: { drawOnChartArea: false },
+                ticks: { color: '#c2410c', font: { size: 11 }, callback: (v) => (v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v) }
+              }
+            }
+          }
+        });
+      } catch (err) {
+        console.error('Error al actualizar gráfico combinado:', err);
+      }
+    }
+
+    function updateScatterChart(filteredRows) {
+      const overlay = document.getElementById('scatter-empty-overlay');
+      try {
+        if (!filteredRows.length) {
+          overlay.classList.remove('hidden');
+          if (chartScatter) { chartScatter.destroy(); chartScatter = null; }
+          return;
+        }
+        overlay.classList.add('hidden');
+
+        const datasets = [];
+        PARROQUIAS.forEach((pKey) => {
+          const pts = filteredRows
+            .filter((d) => d.parroquia === pKey && d.metraje > 0)
+            .map((d) => ({ x: d.metraje, y: Number(d.valor_m2.toFixed(2)), raw: d }));
+
+          if (pts.length > 0) {
+            const color = PARROQUIA_COLORS[pKey];
+            datasets.push({
+              label: PARROQUIA_LABELS[pKey],
+              data: pts,
+              backgroundColor: pts.map((pt) => (pt.raw.id === state.selectedLotId ? '#0f172a' : color + 'BB')),
+              borderColor: pts.map((pt) => (pt.raw.id === state.selectedLotId ? '#10b981' : color)),
+              borderWidth: pts.map((pt) => (pt.raw.id === state.selectedLotId ? 3 : 1)),
+              pointRadius: pts.map((pt) => (pt.raw.id === state.selectedLotId ? 7.5 : 4.5)),
+              pointHoverRadius: 7.5
+            });
+          }
+        });
+
+        const ctx = document.getElementById('chart-scatter').getContext('2d');
+        if (chartScatter) chartScatter.destroy();
+
+        chartScatter = new Chart(ctx, {
+          type: 'scatter',
+          data: { datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            onClick: (_event, elements) => {
+              if (elements.length > 0) {
+                const { datasetIndex, index } = elements[0];
+                const point = datasets[datasetIndex].data[index];
+                if (point && point.raw) {
+                  selectLotFromScatter(point.raw.id);
+                }
+              }
+            },
+            plugins: {
+              legend: {
+                position: 'top',
+                labels: { usePointStyle: true, boxWidth: 8, color: '#334155', font: { size: 11 } }
+              },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                padding: 10,
+                cornerRadius: 8,
+                callbacks: {
+                  title: (items) => {
+                    const r = items[0].raw.raw;
+                    return `${r.parroquiaLabel} · Lote #${r.id}`;
+                  },
+                  label: (item) => {
+                    const r = item.raw.raw;
+                    return [
+                      ` Precio/m²: ${fmtUSD(r.valor_m2, 2)}/m²`,
+                      ` Valor total: ${fmtUSD(r.valor, 0)}`,
+                      ` Metraje: ${fmtNum(r.metraje, 1)} m²`,
+                      ` ${r.urbano ? 'Urbano' : 'Rural'} · Serv.: ${r.servicios ? 'Sí' : 'No'} · ${r.plano ? 'Plano' : 'Irregular'}`,
+                      ' (Clic para ver ficha abajo)'
+                    ];
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                type: state.logScaleX ? 'logarithmic' : 'linear',
+                title: {
+                  display: true,
+                  text: state.logScaleX ? 'Metraje (m²) — Escala logarítmica' : 'Metraje (m²) — Escala lineal',
+                  color: '#475569',
+                  font: { size: 11, weight: '600' }
+                },
+                grid: { color: '#f1f5f9' },
+                ticks: {
+                  color: '#64748b',
+                  font: { size: 11 },
+                  callback: (val) => {
+                    if (state.logScaleX) {
+                      const allowed = [100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000];
+                      if (!allowed.includes(val)) return '';
+                    }
+                    return val >= 1000 ? (val / 1000) + 'k' : val;
+                  }
+                }
+              },
+              y: {
+                beginAtZero: true,
+                title: { display: true, text: 'Valor por m² (USD/m²)', color: '#475569', font: { size: 11, weight: '600' } },
+                grid: { color: '#f1f5f9' },
+                ticks: { color: '#64748b', font: { size: 11 }, callback: (v) => '$' + fmtNum(v) }
+              }
+            }
+          }
+        });
+      } catch (err) {
+        console.error('Error al actualizar gráfico de dispersión:', err);
+      }
+    }
+
+    // =========================================================================
+    // 8. KPIs, TABLA COMPARATIVA Y CONCLUSIÓN DINÁMICA
+    // =========================================================================
+    function updateKPIs(filteredRows, filteredSummaries) {
+      const meta = METRIC_META[state.metric];
+      document.getElementById('active-count-badge').textContent = `${filteredRows.length} de ${DATASET.length} terrenos`;
+
+      const elCheapestName = document.getElementById('kpi-cheapest-name');
+      const elCheapestSub = document.getElementById('kpi-cheapest-sub');
+      const elM2Title = document.getElementById('kpi-m2-title');
+      const elM2Val = document.getElementById('kpi-m2-value');
+      const elM2Sub = document.getElementById('kpi-m2-sub');
+      const elValVal = document.getElementById('kpi-val-value');
+      const elValSub = document.getElementById('kpi-val-sub');
+      const elAreaVal = document.getElementById('kpi-area-value');
+      const elAreaSub = document.getElementById('kpi-area-sub');
+
+      elM2Title.textContent = `${meta.label} (global)`;
+
+      if (!filteredRows.length) {
+        elCheapestName.textContent = 'Sin datos';
+        elCheapestSub.textContent = 'Ajusta los filtros activos';
+        elM2Val.textContent = '—';
+        elM2Sub.textContent = '0 terrenos filtrados';
+        elValVal.textContent = '—';
+        elValSub.textContent = 'Mediana: —';
+        elAreaVal.textContent = '—';
+        elAreaSub.textContent = '0 terrenos';
+        return;
+      }
+
+      const sortedByMetric = filteredSummaries.slice().sort((a, b) => getActiveMetricValue(a) - getActiveMetricValue(b));
+      const winner = sortedByMetric[0];
+
+      elCheapestName.textContent = winner.label;
+      elCheapestSub.textContent = `${fmtUSD(getActiveMetricValue(winner), 2)}/m² (${meta.short.toLowerCase()}) · ${winner.n} lotes`;
+
+      const allM2 = filteredRows.map((d) => d.valor_m2);
+      const allVal = filteredRows.map((d) => d.valor);
+      const allArea = filteredRows.map((d) => d.metraje);
+      const sumVal = allVal.reduce((a, b) => a + b, 0);
+      const sumArea = allArea.reduce((a, b) => a + b, 0);
+
+      const globalActiveM2 = state.metric === 'avg' ? calcMean(allM2)
+        : state.metric === 'median' ? calcMedian(allM2)
+        : (sumArea > 0 ? sumVal / sumArea : 0);
+
+      elM2Val.textContent = `${fmtUSD(globalActiveM2, 2)}/m²`;
+      elM2Sub.textContent = `Rango: ${fmtUSD(Math.min(...allM2), 2)} – ${fmtUSD(Math.max(...allM2), 0)}/m²`;
+
+      elValVal.textContent = fmtUSD(calcMean(allVal), 0);
+      elValSub.textContent = `Mediana: ${fmtUSD(calcMedian(allVal), 0)}`;
+
+      elAreaVal.textContent = `${fmtNum(calcMean(allArea), 0)} m²`;
+      elAreaSub.textContent = `${filteredRows.length} terrenos en ${filteredSummaries.length} ${filteredSummaries.length === 1 ? 'parroquia' : 'parroquias'}`;
+    }
+
+    function updateTable(contextSummaries, filteredRows) {
+      const tbody = document.getElementById('comparison-table-body');
+      document.getElementById('table-metric-pill').textContent = `Orden: ${METRIC_META[state.metric].label}`;
+
+      ['avg', 'median', 'weighted'].forEach((m) => {
+        const th = document.getElementById(`th-${m}`);
+        if (m === state.metric) th.classList.add('text-emerald-700', 'bg-emerald-50/70');
+        else th.classList.remove('text-emerald-700', 'bg-emerald-50/70');
+      });
+
+      if (!filteredRows.length || !contextSummaries.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="py-8 px-4 text-center text-sm text-slate-500">Sin terrenos para esta combinación de filtros.</td></tr>';
+        return;
+      }
+
+      const sorted = contextSummaries.slice().sort((a, b) => getActiveMetricValue(a) - getActiveMetricValue(b));
+
+      tbody.innerHTML = sorted.map((s, idx) => {
+        const isSelected = state.parroquia === s.key;
+        const isCheapest = idx === 0;
+        const priceColor = getPriceColor(getActiveMetricValue(s));
+
+        const rowClass = isSelected
+          ? 'bg-slate-100/90 ring-1 ring-inset ring-slate-400 cursor-pointer transition-colors'
+          : isCheapest
+          ? 'bg-emerald-50/40 hover:bg-emerald-50/80 cursor-pointer transition-colors'
+          : 'hover:bg-slate-50 cursor-pointer transition-colors';
+
+        return `
+          <tr class="${rowClass}" data-row-parroquia="${s.key}">
+            <td class="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${priceColor}"></span>
+                <span>${escapeHtml(s.label)}</span>
+                ${isCheapest ? '<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200">Más barato</span>' : ''}
+                ${isSelected ? '<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-slate-800 text-white">Enfocada</span>' : ''}
+              </div>
+            </td>
+            <td class="py-3 px-3 text-right tabular-nums text-slate-600 font-medium">${s.n}</td>
+            <td class="py-3 px-3 text-right tabular-nums ${state.metric === 'avg' ? 'font-bold text-slate-900 bg-emerald-50/40' : 'text-slate-700'}">${fmtUSD(s.avgM2, 2)}</td>
+            <td class="py-3 px-3 text-right tabular-nums ${state.metric === 'median' ? 'font-bold text-slate-900 bg-emerald-50/40' : 'text-slate-700'}">${fmtUSD(s.medianM2, 2)}</td>
+            <td class="py-3 px-3 text-right tabular-nums ${state.metric === 'weighted' ? 'font-bold text-slate-900 bg-emerald-50/40' : 'text-slate-700'}">${fmtUSD(s.weightedM2, 2)}</td>
+            <td class="py-3 px-3 text-right tabular-nums text-slate-700">${fmtUSD(s.avgValor, 0)}</td>
+            <td class="py-3 px-3 text-right tabular-nums text-slate-600">${fmtUSD(s.medianValor, 0)}</td>
+            <td class="py-3 px-4 text-right tabular-nums text-slate-700">${fmtNum(s.avgMetraje, 0)} m²</td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('tr[data-row-parroquia]').forEach((tr) => {
+        tr.addEventListener('click', () => {
+          toggleParroquiaFilter(tr.getAttribute('data-row-parroquia'));
+        });
+      });
+    }
+
+    function updateConclusion(filteredRows, filteredSummaries) {
+      const textEl = document.getElementById('dynamic-conclusion-text');
+      const badgeEl = document.getElementById('conclusion-badge');
+      const meta = METRIC_META[state.metric];
+
+      if (!filteredRows.length || !filteredSummaries.length) {
+        badgeEl.textContent = 'Sin resultados';
+        textEl.innerHTML = 'No existen terrenos que cumplan con esta combinación de filtros. Amplía el presupuesto, el metraje máximo o restablece las condiciones de infraestructura para volver a comparar los sectores.';
+        return;
+      }
+
+      badgeEl.textContent = `${filteredRows.length} terrenos analizados · ${meta.label}`;
+
+      if (filteredSummaries.length === 1) {
+        const p = filteredSummaries[0];
+        textEl.innerHTML = `
+          Con los filtros actuales se está enfocando <strong class="text-slate-900">${escapeHtml(p.label)}</strong> (${p.n} ${p.n === 1 ? 'terreno' : 'terrenos'}),
+          con un precio unitario de <strong class="text-emerald-700">${fmtUSD(getActiveMetricValue(p), 2)}/m²</strong> (${meta.label.toLowerCase()};
+          promedio ${fmtUSD(p.avgM2, 2)}/m², mediana ${fmtUSD(p.medianM2, 2)}/m² y ponderado ${fmtUSD(p.weightedM2, 2)}/m²).
+          El desembolso promedio por lote es de <strong class="text-slate-900">${fmtUSD(p.avgValor, 0)}</strong> (mediana ${fmtUSD(p.medianValor, 0)})
+          para terrenos de <strong class="text-slate-900">${fmtNum(p.avgMetraje, 0)} m²</strong> en promedio.
+          Haz clic en <em>«Todas»</em> para contrastarla con los demás sectores.
+        `;
+        return;
+      }
+
+      const byM2 = filteredSummaries.slice().sort((a, b) => getActiveMetricValue(a) - getActiveMetricValue(b));
+      const byTotalVal = filteredSummaries.slice().sort((a, b) => a.avgValor - b.avgValor);
+
+      const bestM2 = byM2[0];
+      const secondM2 = byM2[1];
+      const bestTotal = byTotalVal[0];
+      const diffM2 = getActiveMetricValue(secondM2) - getActiveMetricValue(bestM2);
+
+      const extraTotalNote = bestTotal.key === bestM2.key
+        ? `Además, <strong class="text-slate-900">${escapeHtml(bestM2.label)}</strong> también exige el menor desembolso total promedio por terreno (<strong class="text-slate-900">${fmtUSD(bestM2.avgValor, 0)}</strong>; mediana ${fmtUSD(bestM2.medianValor, 0)}) para lotes de ${fmtNum(bestM2.avgMetraje, 0)} m² en promedio.`
+        : `Sin embargo, si se prioriza el menor desembolso total por lote, destaca <strong class="text-slate-900">${escapeHtml(bestTotal.label)}</strong> con un valor promedio de <strong class="text-slate-900">${fmtUSD(bestTotal.avgValor, 0)}</strong> (mediana ${fmtUSD(bestTotal.medianValor, 0)} en ${fmtNum(bestTotal.avgMetraje, 0)} m²), mientras que ${escapeHtml(bestM2.label)} promedia ${fmtUSD(bestM2.avgValor, 0)} debido a que ofrece terrenos de mayor tamaño (${fmtNum(bestM2.avgMetraje, 0)} m²).`;
+
+      textEl.innerHTML = `
+        Bajo el criterio de <strong class="text-slate-900">${meta.label}</strong>, la parroquia más económica es
+        <strong class="text-emerald-700">${escapeHtml(bestM2.label)}</strong> con <strong class="text-emerald-700">${fmtUSD(getActiveMetricValue(bestM2), 2)}/m²</strong>
+        (${bestM2.n} terrenos). Le sigue en segundo lugar <strong class="text-slate-900">${escapeHtml(secondM2.label)}</strong> con
+        <strong class="text-slate-900">${fmtUSD(getActiveMetricValue(secondM2), 2)}/m²</strong> (una diferencia de ${fmtUSD(diffM2, 2)}/m²,
+        con valor promedio de ${fmtUSD(secondM2.avgValor, 0)} y superficie media de ${fmtNum(secondM2.avgMetraje, 0)} m²).
+        ${extraTotalNote}
+      `;
+    }
+
+    // =========================================================================
+    // 9. EXPLORADOR INDIVIDUAL DE LOTES (BÚSQUEDA, ORDEN, PAGINACIÓN Y LINKS)
+    // =========================================================================
+    function getExplorerLots(filteredRows) {
+      const q = normalizeText(state.lotSearch.trim());
+      let rows = filteredRows;
+
+      if (q) {
+        const qNoHash = q.replace(/^#/, '');
+        rows = filteredRows.filter((lot) => {
+          const idMatch = String(lot.id).includes(qNoHash) || (`#${lot.id}`).includes(q);
+          const parishMatch = normalizeText(lot.parroquiaLabel).includes(q);
+          const portalMatch = normalizeText(lot.domain || lot.urlLabel).includes(q);
+          return idMatch || parishMatch || portalMatch;
+        });
+      }
+
+      const sorted = rows.slice();
+      switch (state.lotSort) {
+        case 'm2_asc':
+          sorted.sort((a, b) => a.valor_m2 - b.valor_m2 || a.id - b.id);
+          break;
+        case 'm2_desc':
+          sorted.sort((a, b) => b.valor_m2 - a.valor_m2 || a.id - b.id);
+          break;
+        case 'val_asc':
+          sorted.sort((a, b) => a.valor - b.valor || a.id - b.id);
+          break;
+        case 'val_desc':
+          sorted.sort((a, b) => b.valor - a.valor || a.id - b.id);
+          break;
+        case 'area_desc':
+          sorted.sort((a, b) => b.metraje - a.metraje || a.id - b.id);
+          break;
+        case 'area_asc':
+          sorted.sort((a, b) => a.metraje - b.metraje || a.id - b.id);
+          break;
+        case 'id_asc':
+        default:
+          sorted.sort((a, b) => a.id - b.id);
+          break;
+      }
+
+      return sorted;
+    }
+
+    function renderLotActionLink(lot, compact = false) {
+      if (lot.isUrl) {
+        const cls = compact
+          ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition whitespace-nowrap'
+          : 'inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition truncate max-w-full';
+        return `<a href="${escapeHtml(lot.url)}" target="_blank" rel="noopener noreferrer" class="${cls}" title="Abrir anuncio original en ${escapeHtml(lot.domain)}">Ver anuncio (${escapeHtml(lot.domain)}) ↗</a>`;
+      }
+
+      // 7 registros con título textual en lugar de URL
+      if (compact) {
+        return `
+          <div class="max-w-[230px]">
+            <p class="text-[11px] text-slate-600 truncate" title="${escapeHtml(lot.urlLabel)}">${escapeHtml(lot.urlLabel)}</p>
+            <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-500 border border-slate-200">Sin enlace web</span>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="w-full space-y-1">
+          <p class="text-[11px] text-slate-600 leading-snug line-clamp-2" title="${escapeHtml(lot.urlLabel)}">${escapeHtml(lot.urlLabel)}</p>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">Sin enlace web</span>
+        </div>
+      `;
+    }
+
+    function buildPaginationItems(currentPage, totalPages) {
+      if (totalPages <= 7) {
+        return Array.from({ length: totalPages }, (_, i) => i + 1);
+      }
+      const pages = [1];
+      if (currentPage > 3) pages.push('...');
+      const start = Math.max(2, currentPage - 1);
+      const end = Math.min(totalPages - 1, currentPage + 1);
+      for (let p = start; p <= end; p++) pages.push(p);
+      if (currentPage < totalPages - 2) pages.push('...');
+      pages.push(totalPages);
+      return pages;
+    }
+
+    function updateLotsExplorer(filteredRows) {
+      const container = document.getElementById('lots-content-container');
+      const liveCountEl = document.getElementById('lots-live-count');
+      const pageIndicatorEl = document.getElementById('lots-page-indicator');
+      const pagButtonsEl = document.getElementById('lots-pagination-buttons');
+      const selPill = document.getElementById('scatter-selection-pill');
+      const selLabel = document.getElementById('scatter-selection-label');
+
+      // Verificar si el lote seleccionado sigue disponible en el filtro global
+      if (state.selectedLotId !== null && !filteredRows.some((r) => r.id === state.selectedLotId)) {
+        state.selectedLotId = null;
+      }
+
+      if (state.selectedLotId !== null) {
+        selLabel.textContent = `Lote #${state.selectedLotId} seleccionado desde el gráfico`;
+        selPill.classList.remove('hidden');
+      } else {
+        selPill.classList.add('hidden');
+      }
+
+      const sortedLots = getExplorerLots(filteredRows);
+      const total = sortedLots.length;
+      const totalPages = Math.max(1, Math.ceil(total / state.lotPageSize));
+      if (state.lotPage > totalPages) state.lotPage = totalPages;
+      if (state.lotPage < 1) state.lotPage = 1;
+
+      const startIdx = (state.lotPage - 1) * state.lotPageSize;
+      const endIdx = Math.min(startIdx + state.lotPageSize, total);
+      const pageLots = sortedLots.slice(startIdx, endIdx);
+
+      if (total === 0) {
+        liveCountEl.textContent = 'Mostrando 0 de 0 lotes';
+        pageIndicatorEl.textContent = 'Página 0 de 0';
+        pagButtonsEl.innerHTML = '';
+        container.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50/80 p-8 text-center space-y-2">
+            <p class="text-sm font-semibold text-slate-700">No se encontraron lotes con los criterios actuales</p>
+            <p class="text-xs text-slate-500">Prueba borrar el texto del buscador o ampliar los filtros globales de arriba.</p>
+          </div>
+        `;
+        return;
+      }
+
+      liveCountEl.textContent = `Mostrando ${startIdx + 1}–${endIdx} de ${total} ${total === 1 ? 'lote' : 'lotes'}`;
+      pageIndicatorEl.textContent = `Página ${state.lotPage} de ${totalPages}`;
+
+      if (state.lotView === 'cards') {
+        container.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${pageLots.map((lot) => {
+              const isHighlighted = lot.id === state.selectedLotId;
+              const pColor = PARROQUIA_COLORS[lot.parroquia];
+              const m2BadgeCls = getPriceBadgeClasses(lot.valor_m2);
+              const cardBorder = isHighlighted
+                ? 'border-emerald-500 ring-2 ring-emerald-500/40 bg-emerald-50/25 shadow-md'
+                : 'border-slate-200/90 bg-white hover:border-slate-300 hover:shadow-sm';
+
+              return `
+                <article id="lot-item-${lot.id}" class="rounded-2xl border p-4 flex flex-col justify-between gap-3.5 transition-all ${cardBorder}">
+                  <!-- Cabecera de tarjeta -->
+                  <div class="space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="px-2 py-0.5 rounded-lg text-xs font-extrabold bg-slate-900 text-white tabular-nums">#${lot.id}</span>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
+                          <span class="w-2 h-2 rounded-full" style="background:${pColor}"></span>
+                          ${escapeHtml(lot.parroquiaLabel)}
+                        </span>
+                      </div>
+                      <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold border tabular-nums shrink-0 ${m2BadgeCls}">
+                        ${fmtUSD(lot.valor_m2, 2)}/m²
+                      </span>
+                    </div>
+
+                    <!-- Valor total y Metraje -->
+                    <div class="grid grid-cols-2 gap-2.5 bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                      <div>
+                        <p class="text-[11px] font-medium text-slate-500">Valor total</p>
+                        <p class="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums">${fmtUSD(lot.valor, 0)}</p>
+                      </div>
+                      <div>
+                        <p class="text-[11px] font-medium text-slate-500">Metraje</p>
+                        <p class="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums">${fmtNum(lot.metraje, lot.metraje % 1 === 0 ? 0 : 1)} m²</p>
+                      </div>
+                    </div>
+
+                    <!-- 4 etiquetas de atributos -->
+                    <div class="flex flex-wrap gap-1.5">
+                      <span class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${lot.urbano ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-stone-100 text-stone-700 border-stone-200'}">
+                        ${lot.urbano ? 'Urbano' : 'Rural'}
+                      </span>
+                      <span class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${lot.servicios ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">
+                        Servicios: ${lot.servicios ? 'Sí' : 'No'}
+                      </span>
+                      <span class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${lot.alcantarillado ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">
+                        Alcantarillado: ${lot.alcantarillado ? 'Sí' : 'No'}
+                      </span>
+                      <span class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${lot.plano ? 'bg-teal-50 text-teal-700 border-teal-200' : 'bg-amber-50 text-amber-800 border-amber-200'}">
+                        ${lot.plano ? 'Plano' : 'Irregular'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Pie de acciones -->
+                  <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      data-focus-parroquia="${lot.parroquia}"
+                      class="btn-focus-zone inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer shrink-0"
+                    >
+                      <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                      </svg>
+                      Enfocar zona
+                    </button>
+                    <div class="${lot.isUrl ? 'min-w-0' : 'w-full mt-1'}">
+                      ${renderLotActionLink(lot, false)}
+                    </div>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        // Modo Tabla responsiva
+        container.innerHTML = `
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase tracking-wider">
+                  <th class="py-3 px-3 font-bold">#ID</th>
+                  <th class="py-3 px-3 font-bold">Parroquia</th>
+                  <th class="py-3 px-3 font-bold text-right">$/m²</th>
+                  <th class="py-3 px-3 font-bold text-right">Valor total</th>
+                  <th class="py-3 px-3 font-bold text-right">Metraje</th>
+                  <th class="py-3 px-3 font-bold">Atributos</th>
+                  <th class="py-3 px-3 font-bold text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${pageLots.map((lot) => {
+                  const isHighlighted = lot.id === state.selectedLotId;
+                  const pColor = PARROQUIA_COLORS[lot.parroquia];
+                  const m2BadgeCls = getPriceBadgeClasses(lot.valor_m2);
+                  const trCls = isHighlighted ? 'bg-emerald-50/70 ring-1 ring-inset ring-emerald-400' : 'hover:bg-slate-50';
+
+                  return `
+                    <tr id="lot-item-${lot.id}" class="${trCls} transition-colors">
+                      <td class="py-3 px-3 font-extrabold text-slate-900 tabular-nums whitespace-nowrap">#${lot.id}</td>
+                      <td class="py-3 px-3 font-semibold text-slate-800 whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1.5">
+                          <span class="w-2 h-2 rounded-full shrink-0" style="background:${pColor}"></span>
+                          ${escapeHtml(lot.parroquiaLabel)}
+                        </span>
+                      </td>
+                      <td class="py-3 px-3 text-right whitespace-nowrap">
+                        <span class="inline-block px-2 py-0.5 rounded-lg text-xs font-bold border tabular-nums ${m2BadgeCls}">
+                          ${fmtUSD(lot.valor_m2, 2)}
+                        </span>
+                      </td>
+                      <td class="py-3 px-3 text-right font-bold text-slate-900 tabular-nums whitespace-nowrap">${fmtUSD(lot.valor, 0)}</td>
+                      <td class="py-3 px-3 text-right text-slate-700 tabular-nums whitespace-nowrap">${fmtNum(lot.metraje, lot.metraje % 1 === 0 ? 0 : 1)} m²</td>
+                      <td class="py-3 px-3">
+                        <div class="flex flex-wrap gap-1">
+                          <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700">${lot.urbano ? 'Urbano' : 'Rural'}</span>
+                          <span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${lot.servicios ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}">Serv: ${lot.servicios ? 'Sí' : 'No'}</span>
+                          <span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${lot.alcantarillado ? 'bg-sky-50 text-sky-700' : 'bg-slate-100 text-slate-500'}">Alc: ${lot.alcantarillado ? 'Sí' : 'No'}</span>
+                          <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-800">${lot.plano ? 'Plano' : 'Irregular'}</span>
+                        </div>
+                      </td>
+                      <td class="py-3 px-3 text-right">
+                        <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            data-focus-parroquia="${lot.parroquia}"
+                            class="btn-focus-zone px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer whitespace-nowrap"
+                          >
+                            Enfocar zona
+                          </button>
+                          ${renderLotActionLink(lot, true)}
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      // Vincular botones "Enfocar zona" (selecciona la parroquia, enfoca el mapa y sube suavemente al mapa)
+      container.querySelectorAll('.btn-focus-zone').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pKey = btn.getAttribute('data-focus-parroquia');
+          state.parroquia = pKey;
+          state.lotPage = 1;
+          renderAll(true);
+          const mapSec = document.getElementById('map-section');
+          if (mapSec) mapSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      // Renderizar botones de paginación
+      const pageItems = buildPaginationItems(state.lotPage, totalPages);
+      pagButtonsEl.innerHTML = `
+        <button
+          type="button"
+          data-page="${state.lotPage - 1}"
+          ${state.lotPage <= 1 ? 'disabled' : ''}
+          class="lot-page-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${state.lotPage <= 1 ? 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100 cursor-pointer'}"
+        >
+          Anterior
+        </button>
+        ${pageItems.map((item) => {
+          if (item === '...') {
+            return '<span class="px-2 py-1 text-xs text-slate-400 select-none">…</span>';
+          }
+          const isCurrent = item === state.lotPage;
+          const cls = isCurrent
+            ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100 cursor-pointer';
+          return `<button type="button" data-page="${item}" class="lot-page-btn min-w-[34px] px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${cls}">${item}</button>`;
+        }).join('')}
+        <button
+          type="button"
+          data-page="${state.lotPage + 1}"
+          ${state.lotPage >= totalPages ? 'disabled' : ''}
+          class="lot-page-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${state.lotPage >= totalPages ? 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100 cursor-pointer'}"
+        >
+          Siguiente
+        </button>
+      `;
+
+      pagButtonsEl.querySelectorAll('.lot-page-btn:not([disabled])').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetPage = Number(btn.getAttribute('data-page'));
+          if (targetPage >= 1 && targetPage <= totalPages) {
+            state.lotPage = targetPage;
+            updateLotsExplorer(getFilteredData(false));
+          }
+        });
+      });
+    }
+
+    /**
+     * Conexión interactiva: al hacer clic en un punto del gráfico de dispersión,
+     * resalta el lote, salta a su página exacta en el explorador y hace scroll suave hacia él.
+     */
+    function selectLotFromScatter(lotId) {
+      state.selectedLotId = lotId;
+
+      const filteredRows = getFilteredData(false);
+      let explorerLots = getExplorerLots(filteredRows);
+
+      // Si el buscador de texto ocultaba el lote seleccionado, limpiarlo para garantizar visibilidad
+      if (!explorerLots.some((l) => l.id === lotId)) {
+        state.lotSearch = '';
+        document.getElementById('lots-search-input').value = '';
+        explorerLots = getExplorerLots(filteredRows);
+      }
+
+      const lotIndex = explorerLots.findIndex((l) => l.id === lotId);
+      if (lotIndex >= 0) {
+        state.lotPage = Math.floor(lotIndex / state.lotPageSize) + 1;
+      }
+
+      updateScatterChart(filteredRows);
+      updateLotsExplorer(filteredRows);
+
+      requestAnimationFrame(() => {
+        const targetEl = document.getElementById(`lot-item-${lotId}`);
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          document.getElementById('lots-explorer-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    }
+
+    // =========================================================================
+    // 10. SINCRONIZACIÓN DE CONTROLES UI Y RENDER GLOBAL
+    // =========================================================================
+    function renderParroquiaChips() {
+      const container = document.getElementById('parroquia-chips');
+      const items = [{ key: 'all', label: 'Todas' }].concat(
+        PARROQUIAS.map((k) => ({ key: k, label: PARROQUIA_LABELS[k] }))
+      );
+
+      container.innerHTML = items.map((item) => {
+        const active = state.parroquia === item.key;
+        const classes = active
+          ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300';
+        return `
+          <button type="button" data-parroquia-chip="${item.key}" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer ${classes}">
+            ${escapeHtml(item.label)}
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('button[data-parroquia-chip]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.parroquia = btn.getAttribute('data-parroquia-chip');
+          state.lotPage = 1;
+          renderAll(true);
+        });
+      });
+    }
+
+    function syncControlStyles() {
+      document.querySelectorAll('.metric-btn').forEach((btn) => {
+        const isActive = btn.getAttribute('data-metric') === state.metric;
+        btn.className = isActive
+          ? 'metric-btn px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer bg-white text-slate-900 shadow-sm'
+          : 'metric-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all cursor-pointer text-slate-600 hover:text-slate-900';
+      });
+
+      document.querySelectorAll('[data-filter-group]').forEach((group) => {
+        const key = group.getAttribute('data-filter-group');
+        group.querySelectorAll('.seg-btn').forEach((btn) => {
+          const isActive = btn.getAttribute('data-value') === state[key];
+          btn.className = isActive
+            ? 'seg-btn py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer bg-white text-slate-900 shadow-sm'
+            : 'seg-btn py-1.5 text-xs font-medium rounded-lg transition-all cursor-pointer text-slate-600 hover:text-slate-900';
+        });
+      });
+
+      document.querySelectorAll('.lots-view-btn').forEach((btn) => {
+        const isActive = btn.getAttribute('data-lots-view') === state.lotView;
+        btn.className = isActive
+          ? 'lots-view-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer bg-white text-slate-900 shadow-sm'
+          : 'lots-view-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-all cursor-pointer text-slate-600 hover:text-slate-900';
+      });
+
+      document.getElementById('slider-budget').value = state.maxBudget;
+      document.getElementById('slider-area').value = state.maxArea;
+      document.getElementById('budget-value-label').textContent =
+        state.maxBudget >= 8000000 ? 'Sin límite ($8,000,000)' : fmtUSD(state.maxBudget, 0);
+      document.getElementById('area-value-label').textContent =
+        state.maxArea >= 85000 ? 'Sin límite (85,000 m²)' : `${fmtNum(state.maxArea, 0)} m²`;
+
+      document.getElementById('toggle-log-scale').checked = state.logScaleX;
+      document.getElementById('toggle-isolate-map').checked = state.isolateMap;
+      document.getElementById('lots-search-input').value = state.lotSearch;
+      document.getElementById('lots-sort-select').value = state.lotSort;
+      document.getElementById('lots-pagesize-select').value = String(state.lotPageSize);
+    }
+
+    function toggleParroquiaFilter(parroquiaKey) {
+      state.parroquia = state.parroquia === parroquiaKey ? 'all' : parroquiaKey;
+      state.lotPage = 1;
+      renderAll(true);
+    }
+
+    function resetAllFilters() {
+      Object.assign(state, DEFAULT_STATE);
+      renderAll(true);
+    }
+
+    function renderAll(zoomMap = false) {
+      syncControlStyles();
+      renderParroquiaChips();
+
+      const filteredRows = getFilteredData(false);
+      const contextRows = getFilteredData(true);
+
+      const filteredSummaries = aggregateByParroquia(filteredRows);
+      const contextSummaries = aggregateByParroquia(contextRows);
+
+      const emptyBanner = document.getElementById('empty-state-banner');
+      if (filteredRows.length === 0) emptyBanner.classList.remove('hidden');
+      else emptyBanner.classList.add('hidden');
+
+      updateKPIs(filteredRows, filteredSummaries);
+      updateMap(contextSummaries, filteredRows, zoomMap);
+      updateBarChart(contextSummaries, filteredRows);
+      updateComboChart(filteredSummaries);
+      updateScatterChart(filteredRows);
+      updateTable(contextSummaries, filteredRows);
+      updateConclusion(filteredRows, filteredSummaries);
+      updateLotsExplorer(filteredRows);
+    }
+
+    // =========================================================================
+    // 11. VINCULACIÓN DE EVENTOS Y ARRANQUE
+    // =========================================================================
+    function bindEvents() {
+      // Métrica principal
+      document.querySelectorAll('.metric-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.metric = btn.getAttribute('data-metric');
+          renderAll(false);
+        });
+      });
+
+      // Filtros segmentados
+      document.querySelectorAll('[data-filter-group]').forEach((group) => {
+        const key = group.getAttribute('data-filter-group');
+        group.querySelectorAll('.seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state[key] = btn.getAttribute('data-value');
+            state.lotPage = 1;
+            renderAll(false);
+          });
+        });
+      });
+
+      // Sliders y presets rápidos
+      document.getElementById('slider-budget').addEventListener('input', (e) => {
+        state.maxBudget = Number(e.target.value);
+        state.lotPage = 1;
+        renderAll(false);
+      });
+
+      document.querySelectorAll('.budget-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.maxBudget = Number(btn.getAttribute('data-budget-preset'));
+          state.lotPage = 1;
+          renderAll(false);
+        });
+      });
+
+      document.getElementById('slider-area').addEventListener('input', (e) => {
+        state.maxArea = Number(e.target.value);
+        state.lotPage = 1;
+        renderAll(false);
+      });
+
+      document.querySelectorAll('.area-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.maxArea = Number(btn.getAttribute('data-area-preset'));
+          state.lotPage = 1;
+          renderAll(false);
+        });
+      });
+
+      // Controles del mapa
+      document.getElementById('toggle-isolate-map').addEventListener('change', (e) => {
+        state.isolateMap = e.target.checked;
+        renderAll(true);
+      });
+
+      document.getElementById('btn-show-all-map').addEventListener('click', () => {
+        state.parroquia = 'all';
+        state.lotPage = 1;
+        renderAll(true);
+      });
+
+      document.getElementById('btn-center-map').addEventListener('click', () => {
+        focusMapOnSelection(true);
+      });
+
+      document.getElementById('btn-reload-osm').addEventListener('click', () => {
+        loadOsmBoundaries(true);
+      });
+
+      // Escala logarítmica del gráfico de dispersión
+      document.getElementById('toggle-log-scale').addEventListener('change', (e) => {
+        state.logScaleX = e.target.checked;
+        updateScatterChart(getFilteredData(false));
+      });
+
+      // Botones de restablecimiento
+      document.getElementById('btn-reset-all').addEventListener('click', resetAllFilters);
+      document.getElementById('btn-reset-empty').addEventListener('click', resetAllFilters);
+
+      // Controles del Explorador Individual de Lotes
+      document.getElementById('lots-search-input').addEventListener('input', (e) => {
+        state.lotSearch = e.target.value;
+        state.lotPage = 1;
+        updateLotsExplorer(getFilteredData(false));
+      });
+
+      document.getElementById('lots-sort-select').addEventListener('change', (e) => {
+        state.lotSort = e.target.value;
+        state.lotPage = 1;
+        updateLotsExplorer(getFilteredData(false));
+      });
+
+      document.getElementById('lots-pagesize-select').addEventListener('change', (e) => {
+        state.lotPageSize = Number(e.target.value);
+        state.lotPage = 1;
+        updateLotsExplorer(getFilteredData(false));
+      });
+
+      document.querySelectorAll('.lots-view-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.lotView = btn.getAttribute('data-lots-view');
+          syncControlStyles();
+          updateLotsExplorer(getFilteredData(false));
+        });
+      });
+
+      document.getElementById('btn-clear-selected-lot').addEventListener('click', () => {
+        state.selectedLotId = null;
+        const rows = getFilteredData(false);
+        updateScatterChart(rows);
+        updateLotsExplorer(rows);
+      });
+
+      window.addEventListener('resize', () => {
+        if (map) map.invalidateSize();
+      });
+    }
+
+    // Arranque inmediato: cargar caché OSM -> dibujar mapa y dashboard -> descargar límites faltantes en segundo plano
+    document.addEventListener('DOMContentLoaded', () => {
+      applyCachedOsmBoundaries();
+      initMap();
+      bindEvents();
+      renderAll(false);
+      focusMapOnSelection(false);
+      loadOsmBoundaries(false);
+    });
+  </script>
+</body>
+</html>
