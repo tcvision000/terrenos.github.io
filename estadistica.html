@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorio de Estadística Descriptiva — Terrenos en Cuenca y Santa Isabel</title>
+
+  <!-- Tipografía Inter (Google Fonts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Plotly.js 2.35.2 (CDN) para boxplots e histogramas interactivos -->
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-sky-100 selection:text-sky-900">
+
+  <!-- ===================================================================== -->
+  <!-- 1. BARRA SUPERIOR FIJA DE NAVEGACIÓN UNIFICADA                        -->
+  <!-- ===================================================================== -->
+  <nav class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80" aria-label="Navegación entre módulos">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <a href="index.html" class="inline-flex items-center gap-2 text-sm font-bold text-slate-900 hover:text-sky-700 transition">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 ring-4 ring-emerald-100"></span>
+        Estudio de Terrenos · Azuay, Ecuador
+      </a>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <a
+          href="index.html"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition whitespace-nowrap"
+        >
+          Inicio
+        </a>
+        <a
+          href="mapa.html"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition whitespace-nowrap"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+          Explorador y Mapa
+        </a>
+        <span
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-sky-800 bg-sky-50 border border-sky-300 whitespace-nowrap"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-600"></span>
+          Estadística Descriptiva
+        </span>
+        <a
+          href="regresion.html"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition whitespace-nowrap"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
+          Regresión Lineal 3D
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Contenedor principal -->
+  <div id="top-anchor" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- =================================================================== -->
+    <!-- 2. ENCABEZADO Y CONTROLES SINCRONIZADOS                             -->
+    <!-- =================================================================== -->
+    <header class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 sm:p-6 space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+              Estadística Descriptiva · Control y Forma
+            </span>
+            <span id="active-sample-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+              Todas las parroquias · n = 195
+            </span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+            Laboratorio de Estadística Descriptiva — Terrenos en Cuenca y Santa Isabel
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500">
+            Tendencia central, dispersión relativa (<code class="font-semibold text-slate-700">CV%</code>), Six Sigma (<code class="font-semibold text-slate-700">±3s</code>), boxplots, percentiles <code class="font-semibold text-slate-700">Pₖ</code>, frecuencias acumuladas, asimetría de Pearson y curtosis.
+          </p>
+        </div>
+
+        <!-- Selector segmentado de Variable Activa -->
+        <div class="flex flex-col sm:items-end gap-1.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Variable de análisis</span>
+          <div class="inline-flex flex-wrap items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80" role="group" aria-label="Selector de variable activa">
+            <button type="button" data-var="valor_m2" class="var-btn px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer">
+              Valor por m² (USD/m²)
+            </button>
+            <button type="button" data-var="valor" class="var-btn px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer">
+              Valor Total (USD)
+            </button>
+            <button type="button" data-var="metraje" class="var-btn px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer">
+              Metraje (m²)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selector de Parroquia en chips -->
+      <div class="pt-4 border-t border-slate-100 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Filtrar por Parroquia</span>
+          <span class="text-[11px] text-slate-400">Al cambiar de parroquia o variable se recalculan todos los estadísticos y gráficas</span>
+        </div>
+        <div id="parish-chips" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Simulador iterativo de Atípicos -> Mediana -->
+      <div class="pt-4 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-sky-50/50 border border-sky-200/70 rounded-xl p-3.5">
+        <div class="space-y-0.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-sky-800">Simulador de Atípicos → Mediana</span>
+            <span id="sim-pass-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-200">
+              Datos originales (0 pasadas)
+            </span>
+          </div>
+          <p id="sim-status-text" class="text-xs text-slate-600">
+            Sustituye los valores fuera de [Q₁ − 1.5·RIC, Q₃ + 1.5·RIC] por la mediana actual para comprobar cómo se estrecha la caja y pueden aparecer nuevos atípicos.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            id="btn-replace-outliers"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 active:scale-[0.98] transition shadow-sm cursor-pointer whitespace-nowrap"
+          >
+            Reemplazar atípicos por mediana (1 pasada)
+          </button>
+          <button
+            id="btn-reset-outliers"
+            type="button"
+            disabled
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer whitespace-nowrap"
+          >
+            Reiniciar datos originales
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- 3. SECCIÓN 1: MEDIDAS DE TENDENCIA CENTRAL (5 TARJETAS + RELACIÓN)  -->
+    <!-- =================================================================== -->
+    <section class="space-y-4" aria-label="Medidas de tendencia central">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">1. Medidas de Tendencia Central</h2>
+          <p class="text-xs text-slate-500">Comparación entre la mediana robusta, la media aritmética sensible a extremos, la moda y las medias geométrica y armónica.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <!-- Mediana (destacada) -->
+        <article class="bg-white border-2 border-sky-200 rounded-2xl shadow-sm p-4 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-16 h-16 bg-sky-50 rounded-bl-full -mr-3 -mt-3 pointer-events-none"></div>
+          <div class="relative space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-sky-700">Mediana (Me = Q₂)</p>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800">Robusta</span>
+            </div>
+            <p id="tc-median" class="text-xl font-extrabold text-slate-900 tabular-nums pt-1">—</p>
+            <p class="text-[11px] text-sky-700 font-medium">Más representativa · centro exacto</p>
+          </div>
+        </article>
+
+        <!-- Media Aritmética -->
+        <article class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-4 space-y-1">
+          <div class="flex items-center justify-between gap-1">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Media Aritmética (x̄)</p>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Sensible</span>
+          </div>
+          <p id="tc-mean" class="text-xl font-extrabold text-slate-900 tabular-nums pt-1">—</p>
+          <p id="tc-mean-diff" class="text-[11px] text-slate-500">—</p>
+        </article>
+
+        <!-- Moda -->
+        <article class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-4 space-y-1">
+          <div class="flex items-center justify-between gap-1">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Moda (Mo)</p>
+            <span id="tc-mode-badge" class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600">—</span>
+          </div>
+          <p id="tc-mode" class="text-lg font-extrabold text-slate-900 tabular-nums pt-1 truncate">—</p>
+          <p id="tc-mode-sub" class="text-[11px] text-slate-500 leading-snug">—</p>
+        </article>
+
+        <!-- Media Geométrica -->
+        <article class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-4 space-y-1">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Media Geométrica (x̄_g)</p>
+          <p id="tc-geom" class="text-xl font-extrabold text-slate-900 tabular-nums pt-1">—</p>
+          <p class="text-[11px] text-slate-500">exp(prom(ln xᵢ)) · exige xᵢ &gt; 0</p>
+        </article>
+
+        <!-- Media Armónica -->
+        <article class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-4 space-y-1">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Media Armónica (x̄_h)</p>
+          <p id="tc-harm" class="text-xl font-extrabold text-slate-900 tabular-nums pt-1">—</p>
+          <p class="text-[11px] text-slate-500">n / Σ(1/xᵢ) · menor peso a extremos</p>
+        </article>
+      </div>
+
+      <!-- Tira compacta de ordenamiento -->
+      <div class="bg-white border border-slate-200/80 rounded-xl px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-bold text-slate-700">Orden actual:</span>
+          <span id="tc-order-strip" class="font-mono font-semibold text-sky-800 bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-200">—</span>
+        </div>
+        <p id="tc-order-note" class="text-slate-500">—</p>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. SECCIÓN 2: DISPERSIÓN, CONTROL (CV%) Y SIX SIGMA (±3s)           -->
+    <!-- =================================================================== -->
+    <section class="space-y-4" aria-label="Dispersión, CV y Six Sigma">
+      <div>
+        <h2 class="text-lg font-extrabold text-slate-900">2. Dispersión, Control (CV%) y Six Sigma (±3s)</h2>
+        <p class="text-xs text-slate-500">Medición de variabilidad absoluta y relativa para evaluar qué sector o variable está más controlada.</p>
+      </div>
+
+      <!-- 4 KPIs de dispersión -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <article class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-4 space-y-1">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Varianza muestral (s²)</p>
+          <p id="disp-var" class="text-xl font-extrabold text-slate-900 tabular-nums pt-1">—</p>
+          <p class="text-[11px] text-slate-500">Denominador n − 1 · unidades al cuadrado</p>
+        </article>
+
+        <article class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-4 space-y-1">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Desviación Estándar (s)</p>
+          <p id="disp-sd" class="text-xl font-extrabold text-slate-900 tabular-nums pt-1">—</p>
+          <p id="disp-sd-sub" class="text-[11px] text-slate-500">En unidades originales (siempre ≥ 0)</p>
+        </article>
+
+        <article class="bg-white border-2 border-emerald-200 rounded-2xl shadow-sm p-4 space-y-1">
+          <div class="flex items-center justify-between gap-1">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Coef. de Variación (CV%)</p>
+            <span id="disp-cv-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">—</span>
+          </div>
+          <p id="disp-cv" class="text-xl font-extrabold text-slate-900 tabular-nums pt-1">—</p>
+          <p class="text-[11px] text-emerald-700 font-medium">Compara variables de distinta unidad/escala</p>
+        </article>
+
+        <article class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-4 space-y-1">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Rango y RIC (Q₃ − Q₁)</p>
+          <p id="disp-ric" class="text-xl font-extrabold text-slate-900 tabular-nums pt-1">—</p>
+          <p id="disp-range-sub" class="text-[11px] text-slate-500">—</p>
+        </article>
+      </div>
+
+      <!-- Panel de 2 columnas: Comparador CV% entre variables + Chequeo Six Sigma -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Izquierda: Comparador de CV% entre variables de distinta escala -->
+        <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 space-y-3">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">Comparador de CV% entre Variables de Distinta Escala</h3>
+            <p id="cv-comp-subtitle" class="text-xs text-slate-500">No se puede comparar s en USD vs. m² directamente; el menor CV% indica la variable más controlada.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-[11px] uppercase tracking-wider">
+                  <th class="py-2.5 px-3 font-bold">Variable</th>
+                  <th class="py-2.5 px-3 font-bold text-right">Media (x̄)</th>
+                  <th class="py-2.5 px-3 font-bold text-right">Desv. Est. (s)</th>
+                  <th class="py-2.5 px-3 font-bold text-right">CV%</th>
+                </tr>
+              </thead>
+              <tbody id="cv-cross-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Derecha: Chequeo Six Sigma (±1s, ±2s, ±3s) -->
+        <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 space-y-3">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">Chequeo Six Sigma (x̄ ± 1s, ±2s, ±3s · Filosofía Toyota)</h3>
+            <p class="text-xs text-slate-500">Proporción real de terrenos dentro de cada banda frente al área teórica bajo la campana de Gauss.</p>
+          </div>
+          <div id="six-sigma-container" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 5. SECCIÓN 3: POSICIÓN, BOXPLOTS COMPARATIVOS Y PERCENTIL Pk        -->
+    <!-- =================================================================== -->
+    <section class="space-y-5" aria-label="Posición, boxplots y percentiles">
+      <!-- Gráfico principal: Boxplots Comparativos de las 7 Parroquias -->
+      <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 id="boxplot-title" class="text-base sm:text-lg font-extrabold text-slate-900">3. Boxplots Comparativos por Parroquia</h2>
+            <p class="text-xs text-slate-500">Caja = RIC (50% central) · Línea sólida = Mediana · Línea punteada = Media · Puntos = Atípicos (hover muestra #ID).</p>
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-200 cursor-pointer select-none self-start sm:self-auto">
+            <input id="toggle-log-box" type="checkbox" class="w-4 h-4 rounded accent-sky-600 cursor-pointer" />
+            Escala logarítmica en eje Y
+          </label>
+        </div>
+        <div id="plot-boxplots" class="w-full h-[380px] sm:h-[420px]"></div>
+      </div>
+
+      <!-- Panel de 2 columnas: Cuartiles/Tukey + Calculador Pk -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Izquierda (7 cols): Cuartiles, RIC y Atípicos -->
+        <div class="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Cuartiles, RIC y Atípicos (Regla de Tukey)</h3>
+              <p class="text-xs text-slate-500">Límites: [Q₁ − 1.5·RIC, Q₃ + 1.5·RIC] · <strong class="text-slate-700">Solo existen Q₁, Q₂ y Q₃ (no existe Q₄)</strong>.</p>
+            </div>
+            <span id="outliers-count-badge" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+              0 atípicos
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+              <p class="text-[11px] font-bold text-slate-500">Q₁ (P₂₅ · 25%)</p>
+              <p id="q-q1" class="text-base font-extrabold text-slate-900 tabular-nums mt-0.5">—</p>
+            </div>
+            <div class="rounded-xl bg-sky-50 border border-sky-200 p-3">
+              <p class="text-[11px] font-bold text-sky-700">Q₂ (P₅₀ · Mediana)</p>
+              <p id="q-q2" class="text-base font-extrabold text-sky-900 tabular-nums mt-0.5">—</p>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+              <p class="text-[11px] font-bold text-slate-500">Q₃ (P₇₅ · 75%)</p>
+              <p id="q-q3" class="text-base font-extrabold text-slate-900 tabular-nums mt-0.5">—</p>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+              <p class="text-[11px] font-bold text-slate-500">RIC (Q₃ − Q₁)</p>
+              <p id="q-ric" class="text-base font-extrabold text-slate-900 tabular-nums mt-0.5">—</p>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+              <p class="text-[11px] font-bold text-slate-500">Límite Inferior</p>
+              <p id="q-li" class="text-base font-extrabold text-slate-900 tabular-nums mt-0.5">—</p>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+              <p class="text-[11px] font-bold text-slate-500">Límite Superior</p>
+              <p id="q-ls" class="text-base font-extrabold text-slate-900 tabular-nums mt-0.5">—</p>
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <p class="text-xs font-bold text-slate-600">Lotes atípicos detectados en la selección actual:</p>
+            <div id="outliers-chips" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- Derecha (5 cols): Calculador Interactivo de Percentil Pk -->
+        <div class="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Calculador de Percentil Pₖ</h3>
+                <p class="text-xs text-slate-500">k va de 1 a 99 (99 cortes parten en 100 grupos).</p>
+              </div>
+              <span id="pk-k-badge" class="px-3 py-1 rounded-xl text-sm font-extrabold bg-sky-600 text-white tabular-nums">
+                P₅₀
+              </span>
+            </div>
+
+            <!-- Valor grande de Pk -->
+            <div class="rounded-2xl bg-sky-50/70 border border-sky-200 p-4 text-center space-y-1">
+              <p id="pk-title-label" class="text-xs font-bold uppercase tracking-wider text-sky-700">Valor del Percentil P50</p>
+              <p id="pk-value" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">—</p>
+              <p id="pk-counts" class="text-xs text-slate-600">—</p>
+            </div>
+
+            <!-- Slider k = 1..99 -->
+            <div class="space-y-2">
+              <input
+                id="slider-pk"
+                type="range"
+                min="1"
+                max="99"
+                step="1"
+                value="50"
+                aria-label="Seleccionar percentil k de 1 a 99"
+                class="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-sky-600"
+              />
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-pk="10" class="pk-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-sky-100 hover:text-sky-800 border border-slate-200 transition cursor-pointer">P10</button>
+                <button type="button" data-pk="25" class="pk-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-sky-100 hover:text-sky-800 border border-slate-200 transition cursor-pointer">P25 (Q1)</button>
+                <button type="button" data-pk="50" class="pk-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-sky-100 hover:text-sky-800 border border-slate-200 transition cursor-pointer">P50 (Q2)</button>
+                <button type="button" data-pk="75" class="pk-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-sky-100 hover:text-sky-800 border border-slate-200 transition cursor-pointer">P75 (Q3)</button>
+                <button type="button" data-pk="90" class="pk-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-sky-100 hover:text-sky-800 border border-slate-200 transition cursor-pointer">P90</button>
+                <button type="button" data-pk="95" class="pk-preset px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-sky-100 hover:text-sky-800 border border-slate-200 transition cursor-pointer">P95</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Barra visual k% vs (100-k)% -->
+          <div class="space-y-1.5 pt-2 border-t border-slate-100">
+            <div class="flex justify-between text-[11px] font-bold tabular-nums">
+              <span id="pk-left-pct" class="text-sky-700">50% por debajo</span>
+              <span id="pk-right-pct" class="text-slate-500">50% por encima</span>
+            </div>
+            <div class="w-full h-3 rounded-full overflow-hidden bg-slate-200 flex">
+              <div id="pk-bar-left" class="h-full bg-sky-600 transition-all duration-150" style="width: 50%;"></div>
+              <div id="pk-bar-right" class="h-full bg-slate-300 transition-all duration-150" style="width: 50%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 6. SECCIÓN 4: FORMA (ASIMETRÍA DE PEARSON Y CURTOSIS)               -->
+    <!-- =================================================================== -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5" aria-label="Forma de la distribución">
+      <!-- Histograma + Curva Normal (7 cols) -->
+      <div class="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 flex flex-col space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">4. Histograma, Campana Normal y Forma</h2>
+            <p class="text-xs text-slate-500">Líneas verticales: Mediana (azul), Media (coral punteada) y Moda (verde, si es única).</p>
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-200 cursor-pointer select-none">
+            <input id="toggle-six-sigma-lines" type="checkbox" class="w-4 h-4 rounded accent-sky-600 cursor-pointer" />
+            Mostrar bandas ±1s, ±2s, ±3s
+          </label>
+        </div>
+        <div id="plot-histogram" class="w-full h-[350px] sm:h-[380px]"></div>
+      </div>
+
+      <!-- Tarjetas de Diagnóstico de Forma (5 cols) -->
+      <div class="lg:col-span-5 flex flex-col gap-5">
+        <!-- Asimetría de Pearson -->
+        <article class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 space-y-3 flex-1">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-bold text-slate-900">Asimetría de Pearson (Aₚ)</h3>
+            <span id="skew-badge" class="px-2.5 py-1 rounded-full text-xs font-bold border">—</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="rounded-xl bg-sky-50/70 border border-sky-200 p-3">
+              <p class="text-[10px] font-bold text-sky-700">Aₚ₂ = 3(x̄−Me)/s</p>
+              <p id="skew-ap2" class="text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">—</p>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+              <p class="text-[10px] font-bold text-slate-500">Aₚ₁ = (x̄−Mo)/s</p>
+              <p id="skew-ap1" class="text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">—</p>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+              <p class="text-[10px] font-bold text-slate-500">Fisher (g₁)</p>
+              <p id="skew-fisher" class="text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">—</p>
+            </div>
+          </div>
+
+          <p id="skew-note" class="text-xs text-slate-600 leading-relaxed">—</p>
+        </article>
+
+        <!-- Curtosis (Doble lectura) -->
+        <article class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 space-y-3 flex-1">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-bold text-slate-900">Curtosis (Apuntalamiento)</h3>
+            <span id="kurt-badge" class="px-2.5 py-1 rounded-full text-xs font-bold border">—</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-xl bg-indigo-50/60 border border-indigo-200 p-3">
+              <p class="text-[11px] font-bold text-indigo-700">Curtosis Clásica (K · R)</p>
+              <p id="kurt-classic" class="text-xl font-extrabold text-slate-900 tabular-nums mt-0.5">—</p>
+              <p class="text-[10px] text-slate-500">Normal = 3 · Lepto &gt; 3</p>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+              <p class="text-[11px] font-bold text-slate-600">Exceso (K − 3 · Excel)</p>
+              <p id="kurt-excess" class="text-xl font-extrabold text-slate-900 tabular-nums mt-0.5">—</p>
+              <p class="text-[10px] text-slate-500">Normal = 0 · Lepto &gt; 0</p>
+            </div>
+          </div>
+
+          <p id="kurt-note" class="text-xs text-slate-600 leading-relaxed">—</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 7. SECCIÓN 5: FRECUENCIAS (STURGES), RANKING Y CONCLUSIÓN           -->
+    <!-- =================================================================== -->
+    <section class="space-y-5" aria-label="Tabla de frecuencias, ranking y conclusión">
+      <!-- Tabla de Frecuencias con Regla de Sturges -->
+      <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+        <div class="p-5 pb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">5. Tabla de Frecuencias Acumuladas (Regla de Sturges)</h2>
+            <p class="text-xs text-slate-500">La lectura de cuartiles (Q₁, Q₂, Q₃) y percentiles (Pₖ) en tablas se realiza en la <strong>Frecuencia Acumulada (Fᵢ / Hᵢ%)</strong>.</p>
+          </div>
+          <span id="sturges-meta-pill" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200">
+            k clases · Amplitud A
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase tracking-wider">
+                <th class="py-3 px-4 font-bold">Clase [Lᵢ, Lₛ)</th>
+                <th class="py-3 px-3 font-bold text-right">Marca (xᵢ)</th>
+                <th class="py-3 px-3 font-bold text-right">fᵢ</th>
+                <th class="py-3 px-3 font-bold text-right bg-sky-50/70 text-sky-800">Fᵢ (Acum.)</th>
+                <th class="py-3 px-3 font-bold text-right">hᵢ%</th>
+                <th class="py-3 px-3 font-bold text-right bg-sky-50/70 text-sky-800">Hᵢ% (Acum.)</th>
+                <th class="py-3 px-4 font-bold">Lectura de posición</th>
+              </tr>
+            </thead>
+            <tbody id="sturges-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tabla Ranking Comparativo de las 7 Parroquias -->
+      <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+        <div class="p-5 pb-3 flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Ranking Comparativo de las 7 Parroquias</h2>
+            <p class="text-xs text-slate-500">Haz clic en cualquier fila para seleccionar esa parroquia en todo el laboratorio.</p>
+          </div>
+
+          <div class="inline-flex flex-wrap items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80" role="group" aria-label="Ordenar ranking de parroquias">
+            <button type="button" data-rank-sort="cv" class="rank-sort-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">
+              Más controlada (Menor CV%)
+            </button>
+            <button type="button" data-rank-sort="median" class="rank-sort-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">
+              Menor Mediana
+            </button>
+            <button type="button" data-rank-sort="ric" class="rank-sort-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer">
+              Caja más pequeña (Menor RIC)
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase tracking-wider">
+                <th class="py-3 px-4 font-bold">Parroquia</th>
+                <th class="py-3 px-2.5 font-bold text-right">n</th>
+                <th class="py-3 px-2.5 font-bold text-right">Media</th>
+                <th class="py-3 px-2.5 font-bold text-right">Mediana</th>
+                <th class="py-3 px-2.5 font-bold text-right">s</th>
+                <th class="py-3 px-2.5 font-bold text-right">CV%</th>
+                <th class="py-3 px-2.5 font-bold text-right">RIC</th>
+                <th class="py-3 px-2.5 font-bold text-right">Atípicos</th>
+                <th class="py-3 px-2.5 font-bold text-right">Aₚ</th>
+                <th class="py-3 px-2.5 font-bold text-right">Curtosis (K)</th>
+                <th class="py-3 px-4 font-bold">Tipo</th>
+              </tr>
+            </thead>
+            <tbody id="ranking-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tarjeta de Conclusión Dinámica Descriptiva -->
+      <div class="bg-white border-l-4 border-l-sky-600 border border-slate-200/80 rounded-2xl shadow-sm p-5 sm:p-6">
+        <div class="flex items-start gap-3.5">
+          <div class="p-2.5 rounded-xl bg-sky-50 text-sky-700 border border-sky-200 shrink-0 mt-0.5">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div class="space-y-1.5 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base font-bold text-slate-900">Conclusión Descriptiva Dinámica</h2>
+              <span id="conclusion-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">
+                Actualizada en vivo
+              </span>
+            </div>
+            <p id="dynamic-conclusion" class="text-sm text-slate-700 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pie de página -->
+    <footer class="text-center text-xs text-slate-400 pt-2 pb-4">
+      Laboratorio de Estadística Descriptiva · Cuenca y Santa Isabel (Azuay, Ecuador) · 195 terrenos reales depurados
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MOTOR ESTADÍSTICO COMPLETO Y VISUALIZACIONES PLOTLY.JS                -->
+  <!-- ===================================================================== -->
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // 1. DATASET REAL COMPLETO (195 REGISTROS EXACTOS)
+    // =========================================================================
+    const PARROQUIAS = [
+      "Santa Isabel",
+      "Tarqui",
+      "El Valle",
+      "Turi",
+      "San Joaquin",
+      "Ricaurte",
+      "El Batan"
+    ];
+
+    const PARROQUIA_LABELS = {
+      "Santa Isabel": "Santa Isabel",
+      "Tarqui": "Tarqui",
+      "El Valle": "El Valle",
+      "Turi": "Turi",
+      "San Joaquin": "San Joaquín",
+      "Ricaurte": "Ricaurte",
+      "El Batan": "El Batán"
+    };
+
+    const PARROQUIA_COLORS = {
+      "Santa Isabel": "#059669",
+      "Tarqui": "#0284c7",
+      "El Valle": "#7c3aed",
+      "Turi": "#d97706",
+      "San Joaquin": "#f97316",
+      "Ricaurte": "#db2777",
+      "El Batan": "#e11d48"
+    };
+
+    // Formato: [id, p_idx, metraje, valor, urbano, alcantarillado, servicios, plano]
+    const RAW_DATA = [
+      [1,1,3485,169000,0,1,1,1],[2,1,1333,95000,0,1,1,0],[3,1,4243,45000,0,0,1,0],[4,1,1000,63900,0,0,1,0],[5,1,160,13500,0,1,1,0],[6,1,1860,55000,0,1,1,0],[7,1,3000,150000,0,1,0,0],[8,1,5454,165000,0,0,1,0],[9,1,1600,192000,0,0,1,0],[10,1,1431,78000,0,1,1,1],[11,1,1000,90000,0,1,1,1],[12,1,9500,330000,0,1,1,1],[13,1,6428,152675,0,1,1,1],[14,1,2256,82000,0,1,1,1],[15,1,1841,82000,0,1,1,0],[16,1,10000,330000,0,1,1,1],[17,1,9000,35000,0,1,1,1],[18,1,1333,105000,0,1,1,0],[19,1,674,119000,0,1,1,1],[20,1,18000,630000,0,1,1,1],[21,1,3226,175000,0,1,1,1],[22,1,1200,78000,0,1,1,0],[23,1,1000,75000,0,1,1,1],[24,1,26000,350000,0,1,1,1],[25,1,21000,220000,0,1,1,1],[26,1,20000,250000,0,1,1,0],[27,1,9000,35000,0,1,1,1],[28,1,82000,269000,0,1,1,0],[29,1,80000,800000,0,1,1,0],[30,1,13333,117000,0,1,1,1],[31,5,4700,168000,0,1,1,0],[32,5,710,135000,0,1,1,1],[33,5,357,67500,1,1,1,1],[34,5,1400,174000,0,0,0,0],[35,5,1640,2620400,0,1,1,1],[36,5,430,185000,1,1,1,1],[37,5,3231,115000,0,0,0,0],[38,5,253,73000,1,1,1,1],[39,5,669,74000,0,0,1,1],[40,5,2536,135000,0,0,0,1],[41,4,406,128000,0,1,1,1],[42,4,1000,168000,0,1,1,0],[43,4,1000,280000,0,1,1,1],[44,4,1306,198000,0,1,1,0],[45,4,1740,97000,0,0,0,0],[46,4,765,42000,0,1,1,1],[47,4,1592,92520,0,0,1,0],[48,4,2400,138000,0,0,1,0],[49,4,710.3,42378,0,1,1,1],[50,4,2100,120000,0,1,1,0],[51,4,1250,181250,0,1,1,1],[52,4,1015,147175,0,1,1,0],[53,4,1000,145000,0,1,1,1],[54,4,1050,152250,0,1,1,0],[55,4,835,121075,0,1,1,0],[56,4,1436,398500,0,1,1,1],[57,4,1661,260000,0,1,1,1],[58,4,980,160000,0,1,1,0],[59,4,1452,320000,0,1,1,1],[60,4,706,285000,0,1,1,1],[61,4,602,128000,0,1,1,0],[62,4,28000,7700000,0,1,1,1],[63,4,28000,4100000,0,1,1,1],[64,4,975,175000,0,1,1,1],[65,4,2900,680000,0,1,1,1],[66,4,1100,140000,0,1,1,0],[67,4,650,169000,0,1,0,1],[68,4,2000,250000,0,0,0,1],[69,4,671,148000,0,1,1,1],[70,4,1000,180000,0,0,0,1],[71,5,9000,290000,0,1,1,0],[72,5,7743,1160000,0,1,1,1],[73,5,941,175000,1,1,1,1],[74,5,1600,118000,0,0,0,1],[75,5,340.74,140000,1,1,1,1],[76,5,2200,450000,0,0,0,0],[77,5,941,175000,0,1,1,1],[78,5,1500,220000,0,0,0,0],[79,5,5724,890000,0,0,0,0],[80,5,733,150000,0,1,1,1],[81,5,2774.3,411500,0,0,0,0],[82,6,2940,2940000,1,1,1,1],[83,6,968,185000,1,1,1,1],[84,6,404,225000,1,1,1,0],[85,6,700,685000,1,1,1,1],[86,6,4495,900000,1,1,1,1],[87,5,7743,1100000,0,1,1,1],[88,5,1601,320000,0,0,1,1],[89,5,2532,700000,0,0,1,1],[90,5,1600,225000,0,1,1,1],[91,5,240,49000,0,1,1,1],[92,5,1300,390000,0,1,1,1],[93,5,9500,290000,0,1,1,1],[94,5,2301,655000,0,1,1,1],[95,5,1929,90000,0,0,0,0],[96,6,150,195000,1,1,1,1],[97,6,152,143000,1,1,1,1],[98,6,147,135000,1,1,1,1],[99,6,985,1000000,1,1,0,1],[100,6,396,380000,1,1,1,1],[101,2,950,238000,0,1,1,1],[102,2,1980,157000,0,1,1,0],[103,2,676,67000,0,0,0,0],[104,2,496,62000,0,1,1,0],[105,2,2307.54,148000,0,1,1,0],[106,2,1608.33,67000,0,1,1,0],[107,2,3098,240000,0,1,1,1],[108,2,1553.09,105000,0,1,1,0],[109,2,560,45000,0,1,1,0],[110,2,2870,220000,0,1,0,0],[111,2,625,78000,0,1,1,1],[112,2,1047,48000,0,1,1,0],[113,2,17946,89000,0,0,0,0],[114,2,4300,320000,0,1,1,0],[115,2,1381,53000,0,1,1,1],[116,2,1700,120000,0,0,0,1],[117,2,8800,530000,0,1,1,1],[118,2,1370,110000,0,1,1,1],[119,2,1560,120000,0,0,0,0],[120,2,1980,178200,0,1,1,1],[121,2,1608,67000,0,1,1,1],[122,2,983.32,79900,0,0,0,0],[123,2,520,48500,0,1,1,0],[124,2,644,79990,0,0,1,0],[125,2,215,9900,0,1,1,0],[126,2,6501.21,360000,0,1,1,1],[127,2,1320,105000,0,1,0,1],[128,2,1685,60770,0,1,1,0],[129,2,2000,175000,0,1,1,0],[130,2,983.23,79900,0,0,1,0],[131,6,1305,650000,1,1,1,1],[132,6,985,270000,1,0,0,1],[133,6,318,470000,1,1,1,1],[134,6,210,161000,1,0,0,1],[135,6,294,230000,1,1,1,1],[136,4,453,180000,1,1,1,0],[137,4,350,130000,1,1,1,1],[138,4,4495,900000,1,1,1,1],[139,4,570,295000,1,1,1,1],[140,4,1800,52000,1,1,1,1],[141,6,570,295000,1,1,0,1],[142,6,432,125000,1,1,1,1],[143,6,2468,475000,0,0,0,1],[144,6,246,179000,1,1,1,1],[145,6,283,350000,1,1,1,1],[146,3,1600,192000,0,1,0,0],[147,3,6920,400000,0,0,1,0],[148,3,5600,550000,1,0,0,0],[149,3,240,20000,1,0,0,1],[150,3,246.25,38000,0,0,1,1],[151,3,375,30000,0,0,0,0],[152,3,1749,310000,0,0,0,0],[153,3,462,20000,1,1,1,1],[154,3,1500,42000,0,1,1,1],[155,3,1900,35000,0,0,0,0],[156,3,766,160000,0,1,1,1],[157,3,224,28500,0,0,1,0],[158,3,2812,450000,0,0,1,0],[159,3,670,52000,0,0,1,0],[160,3,240,20000,0,0,1,0],[161,3,5000,250000,0,0,1,1],[162,3,769.88,84000,0,1,1,1],[163,3,598.94,164000,0,0,0,1],[164,3,1800,640000,0,0,1,1],[165,3,293,75000,0,0,0,0],[166,0,213,16036,0,1,1,0],[167,0,315,20265,0,1,1,0],[168,0,207,20265,0,1,1,0],[169,0,1230.4,25000,0,0,0,0],[170,0,336,25200,0,1,1,0],[171,0,345,25939,0,1,1,1],[172,0,345,26483,0,1,1,1],[173,0,361,27097,0,1,1,1],[174,0,454,34056,0,1,1,1],[175,0,958,45000,0,0,1,1],[176,0,1247,47000,0,1,1,0],[177,0,1060,47697,0,0,1,1],[178,0,2758,48000,0,0,1,0],[179,0,4200,48500,0,0,1,0],[180,0,3517,59789,0,0,1,0],[181,0,4005,56070,0,1,1,1],[182,0,1956,58960,0,0,1,0],[183,0,2500,75000,0,1,1,0],[184,0,2522,75664,0,1,1,1],[185,0,1766,76000,0,0,1,1],[186,0,1597,130000,0,0,1,1],[187,0,1969,118146,0,0,0,1],[188,0,9691,115000,0,0,0,0],[189,0,5000,90000,0,0,0,1],[190,0,3009,144990,0,0,1,1],[191,0,4200,48500,0,1,1,0],[192,0,6660,150000,0,0,0,0],[193,0,5000,90000,0,0,0,1],[194,0,1956,58860,0,0,0,1],[195,0,5000,250000,0,0,1,1]
+    ];
+
+    // Normalización del dataset con Valor / Metraje recalculado
+    const DATASET = RAW_DATA.map(([id, pIdx, metraje, valor, urbano, alcantarillado, servicios, plano]) => {
+      const parroquia = PARROQUIAS[pIdx];
+      return {
+        id,
+        parroquia,
+        parroquiaLabel: PARROQUIA_LABELS[parroquia],
+        metraje,
+        valor,
+        valor_m2: metraje > 0 ? valor / metraje : 0,
+        urbano,
+        alcantarillado,
+        servicios,
+        plano
+      };
+    });
+
+    const VAR_META = {
+      valor_m2: { label: 'Valor por m² (USD/m²)', short: '$/m²', unit: 'USD/m²', decimals: 2, modeRound: 2 },
+      valor:    { label: 'Valor Total (USD)',     short: 'USD',  unit: 'USD',    decimals: 0, modeRound: 0 },
+      metraje:  { label: 'Metraje (m²)',          short: 'm²',   unit: 'm²',     decimals: 1, modeRound: 1 }
+    };
+
+    // =========================================================================
+    // 2. ESTADO REACTIVO DE LA APLICACIÓN
+    // =========================================================================
+    const state = {
+      parish: 'ALL',           // 'ALL' o una de las 7 parroquias
+      variable: 'valor_m2',    // 'valor_m2' | 'valor' | 'metraje'
+      percentileK: 50,         // 1..99
+      logBoxplot: false,
+      showSixSigmaLines: false,
+      rankingSort: 'cv',       // 'cv' | 'median' | 'ric'
+      // Simulador de reemplazo iterativo de atípicos por mediana
+      workingItems: [],
+      passCount: 0,
+      lastPassReplaced: 0
+    };
+
+    // =========================================================================
+    // 3. UTILIDADES DE FORMATO
+    // =========================================================================
+    function fmtVar(val, varKey = state.variable) {
+      if (val === null || val === undefined || !Number.isFinite(val)) return '—';
+      const meta = VAR_META[varKey];
+      const absStr = Math.abs(val).toLocaleString('en-US', {
+        minimumFractionDigits: meta.decimals,
+        maximumFractionDigits: meta.decimals
+      });
+      const sign = val < 0 ? '−' : '';
+      if (varKey === 'valor_m2') return `${sign}$${absStr}/m²`;
+      if (varKey === 'valor') return `${sign}$${absStr}`;
+      return `${sign}${absStr} m²`;
+    }
+
+    function fmtVarCompact(val, varKey = state.variable) {
+      if (val === null || val === undefined || !Number.isFinite(val)) return '—';
+      const sign = val < 0 ? '−' : '';
+      const abs = Math.abs(val);
+      if (varKey === 'valor_m2') return `${sign}$${abs.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+      if (varKey === 'valor') return `${sign}$${abs.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+      return `${sign}${abs.toLocaleString('en-US', { maximumFractionDigits: 1 })} m²`;
+    }
+
+    function fmtSci(val) {
+      if (val === null || val === undefined || !Number.isFinite(val)) return '—';
+      if (val === 0) return '0';
+      const abs = Math.abs(val);
+      if (abs >= 1e6 || (abs > 0 && abs < 1e-2)) {
+        const exp = Math.floor(Math.log10(abs));
+        const mantissa = val / Math.pow(10, exp);
+        const supMap = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+        const sup = String(exp).split('').map((c) => supMap[c] || c).join('');
+        return `${mantissa.toFixed(2)} × 10${sup}`;
+      }
+      return val.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+
+    // =========================================================================
+    // 4. MOTOR ESTADÍSTICO DESCRIPTIVO (CON MANEJO SEGURO DE CASOS LÍMITE)
+    // =========================================================================
+    /**
+     * Cuantil por interpolación lineal estándar: pos = p * (n - 1)
+     */
+    function calcQuantile(sortedArr, p) {
+      const n = sortedArr.length;
+      if (n === 0) return 0;
+      if (n === 1) return sortedArr[0];
+      const pos = p * (n - 1);
+      const lo = Math.floor(pos);
+      const hi = Math.ceil(pos);
+      const frac = pos - lo;
+      return sortedArr[lo] + frac * (sortedArr[hi] - sortedArr[lo]);
+    }
+
+    /**
+     * Detecta la moda exacta (redondeando según la variable para evitar ruido flotante).
+     */
+    function calcModeInfo(values, varKey) {
+      if (!values.length) return { type: 'amodal', values: [], freq: 0 };
+      const dec = VAR_META[varKey].modeRound;
+      const factor = Math.pow(10, dec);
+      const counts = new Map();
+      let maxFreq = 0;
+
+      values.forEach((v) => {
+        const key = Math.round(v * factor) / factor;
+        const c = (counts.get(key) || 0) + 1;
+        counts.set(key, c);
+        if (c > maxFreq) maxFreq = c;
+      });
+
+      if (maxFreq <= 1) {
+        return { type: 'amodal', values: [], freq: 1 };
+      }
+
+      const modes = [];
+      counts.forEach((c, k) => {
+        if (c === maxFreq) modes.push(k);
+      });
+      modes.sort((a, b) => a - b);
+
+      return {
+        type: modes.length === 1 ? 'unimodal' : 'multimodal',
+        values: modes,
+        freq: maxFreq
+      };
+    }
+
+    /**
+     * Construye la tabla de frecuencias con la Regla de Sturges.
+     */
+    function buildSturgesTable(values, q1, q2, q3, pkVal, kPct) {
+      const n = values.length;
+      if (n === 0) return { k: 0, amp: 0, rows: [], modalClass: null };
+
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+
+      // Caso límite: todos los datos iguales
+      if (min === max) {
+        const tags = ['Q1 (25%)', 'Q2 (50%)', 'Q3 (75%)', `P${kPct} (${kPct}%)`];
+        return {
+          k: 1,
+          amp: 0,
+          modalClass: { li: min, ls: max, fi: n },
+          rows: [{
+            li: min, ls: max, mark: min, fi: n, Fi: n, hi: 100, Hi: 100, tags
+          }]
+        };
+      }
+
+      const k = Math.max(3, Math.round(1 + 3.322 * Math.log10(n)));
+      const range = max - min;
+      const amp = range / k;
+      const rows = [];
+
+      let cumF = 0;
+      let prevHi = 0;
+      let modalClass = null;
+
+      for (let i = 0; i < k; i++) {
+        const li = min + i * amp;
+        const ls = i === k - 1 ? max : min + (i + 1) * amp;
+        const mark = (li + ls) / 2;
+
+        let fi = 0;
+        for (let j = 0; j < n; j++) {
+          const v = values[j];
+          if (i === k - 1 ? (v >= li && v <= ls) : (v >= li && v < ls)) {
+            fi++;
+          }
+        }
+
+        cumF += fi;
+        const hi = (fi / n) * 100;
+        const Hi = (cumF / n) * 100;
+
+        // Etiquetas de posición leídas desde la Frecuencia Relativa Acumulada Hi%
+        const tags = [];
+        if (prevHi < 25 && Hi >= 25) tags.push('Q₁ (25%)');
+        if (prevHi < 50 && Hi >= 50) tags.push('Q₂ (50%)');
+        if (prevHi < 75 && Hi >= 75) tags.push('Q₃ (75%)');
+        if (prevHi < kPct && Hi >= kPct) tags.push(`P${kPct} (${kPct}%)`);
+        prevHi = Hi;
+
+        const row = { li, ls, mark, fi, Fi: cumF, hi, Hi, tags };
+        rows.push(row);
+        if (!modalClass || fi > modalClass.fi) modalClass = row;
+      }
+
+      return { k, amp, rows, modalClass };
+    }
+
+    /**
+     * Calcula todo el paquete descriptivo sobre un arreglo de objetos { id, parroquia, parroquiaLabel, value }.
+     */
+    function computeFullStats(items, varKey = state.variable) {
+      const values = items.map((it) => it.value);
+      const n = values.length;
+      if (n === 0) return null;
+
+      const sorted = values.slice().sort((a, b) => a - b);
+      const min = sorted[0];
+      const max = sorted[n - 1];
+      const range = max - min;
+
+      // Media aritmética
+      let sum = 0;
+      for (let i = 0; i < n; i++) sum += values[i];
+      const mean = sum / n;
+
+      // Mediana y cuartiles
+      const q1 = calcQuantile(sorted, 0.25);
+      const q2 = calcQuantile(sorted, 0.50);
+      const q3 = calcQuantile(sorted, 0.75);
+      const ric = q3 - q1;
+      const lowerFence = q1 - 1.5 * ric;
+      const upperFence = q3 + 1.5 * ric;
+
+      // Media geométrica y armónica (exigen todos x_i > 0)
+      const allPos = min > 0;
+      let geomMean = null;
+      let harmMean = null;
+      if (allPos) {
+        let sumLn = 0;
+        let sumInv = 0;
+        for (let i = 0; i < n; i++) {
+          sumLn += Math.log(values[i]);
+          sumInv += 1 / values[i];
+        }
+        geomMean = Math.exp(sumLn / n);
+        harmMean = sumInv > 0 ? n / sumInv : null;
+      }
+
+      // Moda
+      const modeInfo = calcModeInfo(values, varKey);
+
+      // Varianza muestral (n - 1), Desviación Estándar y CV%
+      let sumSq = 0;
+      let sumCub = 0;
+      let sumQuad = 0;
+      for (let i = 0; i < n; i++) {
+        const d = values[i] - mean;
+        const d2 = d * d;
+        sumSq += d2;
+        sumCub += d2 * d;
+        sumQuad += d2 * d2;
+      }
+      const variance = n > 1 ? sumSq / (n - 1) : 0;
+      const sd = Math.sqrt(variance);
+      const sdPop = Math.sqrt(sumSq / n);
+      const cv = mean !== 0 ? (sd / Math.abs(mean)) * 100 : null;
+
+      // Atípicos (Regla de Tukey)
+      const outliers = items.filter((it) => it.value < lowerFence || it.value > upperFence);
+
+      // Asimetría de Pearson y Fisher
+      const ap2 = sd > 0 ? (3 * (mean - q2)) / sd : null;
+      const ap1 = (sd > 0 && modeInfo.type === 'unimodal') ? (mean - modeInfo.values[0]) / sd : null;
+      const fisherSkew = sdPop > 0 ? (sumCub / n) / Math.pow(sdPop, 3) : null;
+
+      // Curtosis clásica (normal = 3) y exceso (normal = 0)
+      const kurtClassic = sdPop > 0 ? (sumQuad / n) / Math.pow(sdPop, 4) : null;
+      const kurtExcess = kurtClassic !== null ? kurtClassic - 3 : null;
+
+      // Bandas Six Sigma (±1s, ±2s, ±3s)
+      const sixSigma = [
+        { mult: 1, label: 'x̄ ± 1s', theory: 68.3 },
+        { mult: 2, label: 'x̄ ± 2s', theory: 95.4 },
+        { mult: 3, label: 'x̄ ± 3s (Six Sigma)', theory: 99.7 }
+      ].map((band) => {
+        const lo = mean - band.mult * sd;
+        const hi = mean + band.mult * sd;
+        let count = 0;
+        for (let i = 0; i < n; i++) {
+          if (values[i] >= lo && values[i] <= hi) count++;
+        }
+        return {
+          ...band,
+          lo,
+          hi,
+          count,
+          pct: (count / n) * 100
+        };
+      });
+
+      return {
+        n, sorted, min, max, range, mean, median: q2, geomMean, harmMean,
+        modeInfo, variance, sd, cv, q1, q2, q3, ric, lowerFence, upperFence,
+        outliers, ap2, ap1, fisherSkew, kurtClassic, kurtExcess, sixSigma
+      };
+    }
+
+    // =========================================================================
+    // 5. GESTIÓN DE MUESTRA ACTIVA Y SIMULADOR DE ATÍPICOS -> MEDIANA
+    // =========================================================================
+    function resetWorkingSample() {
+      const base = state.parish === 'ALL'
+        ? DATASET
+        : DATASET.filter((d) => d.parroquia === state.parish);
+
+      state.workingItems = base.map((d) => ({
+        id: d.id,
+        parroquia: d.parroquia,
+        parroquiaLabel: d.parroquiaLabel,
+        value: d[state.variable],
+        originalValue: d[state.variable],
+        replacedCount: 0
+      }));
+      state.passCount = 0;
+      state.lastPassReplaced = 0;
+    }
+
+    function applyOutlierReplacementPass() {
+      const stats = computeFullStats(state.workingItems, state.variable);
+      if (!stats) return;
+
+      let replaced = 0;
+      state.workingItems.forEach((item) => {
+        if (item.value < stats.lowerFence || item.value > stats.upperFence) {
+          item.value = stats.median;
+          item.replacedCount++;
+          replaced++;
+        }
+      });
+
+      state.passCount++;
+      state.lastPassReplaced = replaced;
+      renderAll();
+    }
+
+    // =========================================================================
+    // 6. RENDERIZADO DE CONTROLES Y SECCIONES
+    // =========================================================================
+    function renderControls() {
+      // Botones de variable
+      document.querySelectorAll('.var-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-var') === state.variable;
+        btn.className = active
+          ? 'var-btn px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer bg-white text-slate-900 shadow-sm'
+          : 'var-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all cursor-pointer text-slate-600 hover:text-slate-900';
+      });
+
+      // Chips de parroquia
+      const chipsEl = document.getElementById('parish-chips');
+      const items = [{ key: 'ALL', label: 'Todas (195)' }].concat(
+        PARROQUIAS.map((k) => ({ key: k, label: PARROQUIA_LABELS[k] }))
+      );
+
+      chipsEl.innerHTML = items.map((it) => {
+        const active = state.parish === it.key;
+        const cls = active
+          ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
+          : 'bg-white text-slate-700 border-slate-200 hover:bg-sky-50 hover:border-sky-300 hover:text-sky-800';
+        return `<button type="button" data-parish="${it.key}" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer ${cls}">${it.label}</button>`;
+      }).join('');
+
+      chipsEl.querySelectorAll('button[data-parish]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.parish = btn.getAttribute('data-parish');
+          resetWorkingSample();
+          renderAll();
+        });
+      });
+
+      // Botones de orden del ranking
+      document.querySelectorAll('.rank-sort-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-rank-sort') === state.rankingSort;
+        btn.className = active
+          ? 'rank-sort-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer bg-white text-slate-900 shadow-sm'
+          : 'rank-sort-btn px-3 py-1.5 text-xs font-medium rounded-lg transition-all cursor-pointer text-slate-600 hover:text-slate-900';
+      });
+    }
+
+    function updateSimulatorBanner(stats) {
+      const parishName = state.parish === 'ALL' ? 'Todas las parroquias' : PARROQUIA_LABELS[state.parish];
+      document.getElementById('active-sample-badge').textContent = `${parishName} · n = ${stats.n}`;
+
+      const badge = document.getElementById('sim-pass-badge');
+      const text = document.getElementById('sim-status-text');
+      const btnReset = document.getElementById('btn-reset-outliers');
+      const btnReplace = document.getElementById('btn-replace-outliers');
+
+      btnReset.disabled = state.passCount === 0;
+      btnReplace.disabled = stats.outliers.length === 0;
+      btnReplace.classList.toggle('opacity-50', stats.outliers.length === 0);
+
+      if (state.passCount === 0) {
+        badge.textContent = 'Datos originales (0 pasadas)';
+        badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-200';
+        text.innerHTML = `Hay <strong>${stats.outliers.length}</strong> ${stats.outliers.length === 1 ? 'atípico detectado' : 'atípicos detectados'} en ${parishName}. Presiona el botón para reemplazarlos por la mediana actual (${fmtVar(stats.median)}) y observar el recálculo.`;
+      } else {
+        badge.textContent = `Pasada #${state.passCount} aplicada`;
+        badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300';
+        if (stats.outliers.length > 0) {
+          text.innerHTML = `En la pasada #${state.passCount} se sustituyeron <strong>${state.lastPassReplaced}</strong> valores por la mediana. Al recalcular Q₁ y Q₃, <strong>siguen apareciendo ${stats.outliers.length} atípicos</strong> (confirma que reemplazar por la mediana puede hacer surgir nuevos atípicos).`;
+        } else {
+          text.innerHTML = `En la pasada #${state.passCount} se sustituyeron <strong>${state.lastPassReplaced}</strong> valores. Ya quedan <strong>0 atípicos</strong>, pero la muestra original perdió dispersión real.`;
+        }
+      }
+    }
+
+    function renderCentralTendency(stats, sturges) {
+      document.getElementById('tc-median').textContent = fmtVar(stats.median);
+      document.getElementById('tc-mean').textContent = fmtVar(stats.mean);
+
+      const diffPct = stats.median !== 0 ? ((stats.mean - stats.median) / stats.median) * 100 : 0;
+      const diffSign = diffPct >= 0 ? '+' : '';
+      document.getElementById('tc-mean-diff').textContent =
+        `${diffSign}${diffPct.toFixed(1)}% respecto a la mediana`;
+
+      // Moda
+      const modeBadge = document.getElementById('tc-mode-badge');
+      const modeEl = document.getElementById('tc-mode');
+      const modeSub = document.getElementById('tc-mode-sub');
+
+      if (stats.modeInfo.type === 'unimodal') {
+        modeBadge.textContent = `Única (f = ${stats.modeInfo.freq})`;
+        modeBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        modeEl.textContent = fmtVar(stats.modeInfo.values[0]);
+        modeSub.textContent = `Se repite ${stats.modeInfo.freq} veces en la muestra`;
+      } else if (stats.modeInfo.type === 'multimodal') {
+        modeBadge.textContent = `Multimodal (f = ${stats.modeInfo.freq})`;
+        modeBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200';
+        const preview = stats.modeInfo.values.slice(0, 2).map((v) => fmtVarCompact(v)).join(', ');
+        modeEl.textContent = preview + (stats.modeInfo.values.length > 2 ? '…' : '');
+        modeSub.textContent = `${stats.modeInfo.values.length} valores empatados con f = ${stats.modeInfo.freq}`;
+      } else {
+        modeBadge.textContent = 'Amodal';
+        modeBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200';
+        modeEl.textContent = 'Sin repetición';
+        modeSub.textContent = sturges.modalClass
+          ? `Clase modal: [${fmtVarCompact(sturges.modalClass.li)}, ${fmtVarCompact(sturges.modalClass.ls)})`
+          : 'Todos los valores tienen f = 1';
+      }
+
+      document.getElementById('tc-geom').textContent = stats.geomMean !== null ? fmtVar(stats.geomMean) : 'No aplica (≤ 0)';
+      document.getElementById('tc-harm').textContent = stats.harmMean !== null ? fmtVar(stats.harmMean) : 'No aplica (≤ 0)';
+
+      // Tira de ordenamiento
+      const orderItems = [
+        { name: 'Armónica', val: stats.harmMean },
+        { name: 'Geométrica', val: stats.geomMean },
+        { name: 'Mediana', val: stats.median },
+        { name: 'Aritmética', val: stats.mean }
+      ].filter((x) => x.val !== null).sort((a, b) => a.val - b.val);
+
+      document.getElementById('tc-order-strip').textContent = orderItems.map((x) => x.name).join(' ≤ ');
+      document.getElementById('tc-order-note').textContent =
+        stats.mean > stats.median * 1.1
+          ? 'La media aritmética es claramente superior a la mediana debido a terrenos extremos altos (sesgo derecho).'
+          : stats.mean < stats.median * 0.9
+          ? 'La media aritmética cae por debajo de la mediana por valores bajos extremos (sesgo izquierdo).'
+          : 'Media y mediana son relativamente cercanas, señal de menor distorsión por extremos.';
+    }
+
+    function renderDispersionAndSixSigma(stats) {
+      document.getElementById('disp-var').textContent = fmtSci(stats.variance);
+      document.getElementById('disp-sd').textContent = fmtVar(stats.sd);
+      document.getElementById('disp-sd-sub').textContent =
+        stats.sd === 0 ? 's = 0 (todos los datos son iguales, dispersión nula)' : 'En unidades originales (siempre ≥ 0)';
+
+      const cvEl = document.getElementById('disp-cv');
+      const cvBadge = document.getElementById('disp-cv-badge');
+      if (stats.cv === null) {
+        cvEl.textContent = 'Indeterminado';
+        cvBadge.textContent = 'x̄ = 0';
+      } else {
+        cvEl.textContent = `${stats.cv.toFixed(1)}%`;
+        if (stats.cv <= 30) {
+          cvBadge.textContent = 'Muy controlada';
+          cvBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
+        } else if (stats.cv <= 60) {
+          cvBadge.textContent = 'Dispersión moderada';
+          cvBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200';
+        } else {
+          cvBadge.textContent = 'Alta dispersión';
+          cvBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200';
+        }
+      }
+
+      document.getElementById('disp-ric').textContent = fmtVar(stats.ric);
+      document.getElementById('disp-range-sub').textContent =
+        `Rango: ${fmtVarCompact(stats.range)} (${fmtVarCompact(stats.min)} a ${fmtVarCompact(stats.max)})`;
+
+      // Comparador de CV% entre las 3 variables para la parroquia activa (datos originales)
+      const baseRows = state.parish === 'ALL' ? DATASET : DATASET.filter((d) => d.parroquia === state.parish);
+      const crossList = ['valor_m2', 'valor', 'metraje'].map((vk) => {
+        const s = computeFullStats(baseRows.map((d) => ({ id: d.id, value: d[vk] })), vk);
+        return { vk, label: VAR_META[vk].label, mean: s.mean, sd: s.sd, cv: s.cv };
+      });
+      const minCv = Math.min(...crossList.map((c) => (c.cv !== null ? c.cv : Infinity)));
+
+      document.getElementById('cv-cross-tbody').innerHTML = crossList.map((c) => {
+        const isBest = c.cv === minCv;
+        const isActive = c.vk === state.variable;
+        return `
+          <tr class="${isActive ? 'bg-sky-50/60' : 'hover:bg-slate-50'}">
+            <td class="py-2.5 px-3 font-semibold text-slate-900">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span>${c.label}</span>
+                ${isBest ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Más controlada</span>' : ''}
+              </div>
+            </td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-slate-700 whitespace-nowrap">${fmtVarCompact(c.mean, c.vk)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-slate-700 whitespace-nowrap">${fmtVarCompact(c.sd, c.vk)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums font-extrabold ${isBest ? 'text-emerald-700' : 'text-slate-900'} whitespace-nowrap">${c.cv !== null ? c.cv.toFixed(1) + '%' : '—'}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Chequeo Six Sigma
+      document.getElementById('six-sigma-container').innerHTML = stats.sixSigma.map((b) => `
+        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-slate-800">${b.label}</span>
+            <span class="text-[11px] font-mono text-slate-500">[${fmtVarCompact(b.lo)}, ${fmtVarCompact(b.hi)}]</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-xs tabular-nums">
+            <span class="font-bold text-sky-800">Real: ${b.pct.toFixed(1)}% (${b.count}/${stats.n} lotes)</span>
+            <span class="text-slate-500">Teórico Gauss: ${b.theory}%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+            <div class="h-full bg-sky-600 rounded-full" style="width:${Math.min(100, b.pct).toFixed(1)}%"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderBoxplots() {
+      const varMeta = VAR_META[state.variable];
+      document.getElementById('boxplot-title').textContent = `3. Boxplots Comparativos por Parroquia — ${varMeta.label}`;
+
+      const traces = PARROQUIAS.map((pKey) => {
+        const useWorking = state.parish === pKey && state.passCount > 0;
+        const rows = useWorking
+          ? state.workingItems
+          : DATASET.filter((d) => d.parroquia === pKey).map((d) => ({ id: d.id, value: d[state.variable] }));
+
+        const isSelected = state.parish === pKey;
+        const isDimmed = state.parish !== 'ALL' && !isSelected;
+
+        return {
+          type: 'box',
+          name: PARROQUIA_LABELS[pKey],
+          y: rows.map((r) => r.value),
+          text: rows.map((r) => `Lote #${r.id}`),
+          boxpoints: 'outliers',
+          boxmean: true,
+          marker: {
+            color: PARROQUIA_COLORS[pKey],
+            size: 6,
+            opacity: isDimmed ? 0.35 : 0.9
+          },
+          line: {
+            color: isSelected ? '#0f172a' : PARROQUIA_COLORS[pKey],
+            width: isSelected ? 2.5 : 1.6
+          },
+          fillcolor: PARROQUIA_COLORS[pKey] + (isDimmed ? '22' : '44'),
+          hovertemplate: `<b>${PARROQUIA_LABELS[pKey]}</b><br>%{text}<br>${varMeta.short}: %{y:,.2f}<extra></extra>`
+        };
+      });
+
+      Plotly.react('plot-boxplots', traces, {
+        margin: { l: 70, r: 20, t: 18, b: 44 },
+        paper_bgcolor: '#ffffff',
+        plot_bgcolor: '#ffffff',
+        font: { family: 'Inter, sans-serif', size: 11, color: '#334155' },
+        showlegend: false,
+        yaxis: {
+          type: state.logBoxplot ? 'log' : 'linear',
+          title: { text: varMeta.label, font: { size: 11, weight: 'bold' } },
+          tickprefix: state.variable === 'metraje' ? '' : '$',
+          gridcolor: '#f1f5f9',
+          zerolinecolor: '#cbd5e1'
+        },
+        xaxis: {
+          gridcolor: '#f8fafc'
+        }
+      }, { responsive: true, displaylogo: false, modeBarButtonsToRemove: ['lasso2d', 'select2d', 'toImage'] });
+    }
+
+    function renderQuartilesAndPercentile(stats) {
+      document.getElementById('q-q1').textContent = fmtVar(stats.q1);
+      document.getElementById('q-q2').textContent = fmtVar(stats.q2);
+      document.getElementById('q-q3').textContent = fmtVar(stats.q3);
+      document.getElementById('q-ric').textContent = fmtVar(stats.ric);
+      document.getElementById('q-li').textContent = fmtVar(stats.lowerFence);
+      document.getElementById('q-ls').textContent = fmtVar(stats.upperFence);
+
+      const outBadge = document.getElementById('outliers-count-badge');
+      outBadge.textContent = `${stats.outliers.length} ${stats.outliers.length === 1 ? 'atípico' : 'atípicos'}`;
+
+      const chipsEl = document.getElementById('outliers-chips');
+      if (stats.outliers.length === 0) {
+        chipsEl.innerHTML = '<span class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">0 atípicos detectados con la regla de Tukey</span>';
+      } else {
+        const sortedOut = stats.outliers.slice().sort((a, b) => b.value - a.value);
+        chipsEl.innerHTML = sortedOut.map((o) => `
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-900 border border-amber-200 tabular-nums">
+            <strong class="text-slate-900">#${o.id}</strong> · ${fmtVarCompact(o.value)} · <span class="text-slate-500">${o.parroquiaLabel}</span>
+          </span>
+        `).join('');
+      }
+
+      // Calculador de Percentil Pk
+      const k = state.percentileK;
+      const pkVal = calcQuantile(stats.sorted, k / 100);
+      let below = 0;
+      let above = 0;
+      for (let i = 0; i < stats.n; i++) {
+        if (stats.sorted[i] <= pkVal) below++;
+        else above++;
+      }
+
+      document.getElementById('pk-k-badge').textContent = `P${k}`;
+      document.getElementById('pk-title-label').textContent = `Valor del Percentil P${k}`;
+      document.getElementById('pk-value').textContent = fmtVar(pkVal);
+      document.getElementById('pk-counts').textContent = `${below} lotes ≤ P${k} · ${above} lotes > P${k}`;
+      document.getElementById('pk-left-pct').textContent = `${k}% por debajo`;
+      document.getElementById('pk-right-pct').textContent = `${100 - k}% por encima`;
+      document.getElementById('pk-bar-left').style.width = `${k}%`;
+      document.getElementById('pk-bar-right').style.width = `${100 - k}%`;
+
+      return pkVal;
+    }
+
+    function renderHistogramAndShape(stats, sturges) {
+      const varMeta = VAR_META[state.variable];
+      const values = stats.sorted;
+
+      // Curva normal escalada al área del histograma
+      const traces = [{
+        type: 'histogram',
+        name: 'Frecuencia',
+        x: values,
+        nbinsx: sturges.k,
+        marker: { color: 'rgba(2, 132, 199, 0.55)', line: { color: '#0369a1', width: 1 } },
+        hovertemplate: `${varMeta.short}: %{x}<br>Terrenos: %{y}<extra></extra>`
+      }];
+
+      if (stats.sd > 0 && sturges.amp > 0) {
+        const curveX = [];
+        const curveY = [];
+        const steps = 80;
+        const xStart = Math.min(stats.min, stats.mean - 3 * stats.sd);
+        const xEnd = Math.max(stats.max, stats.mean + 3 * stats.sd);
+        const scale = stats.n * sturges.amp;
+
+        for (let i = 0; i <= steps; i++) {
+          const x = xStart + (i / steps) * (xEnd - xStart);
+          const z = (x - stats.mean) / stats.sd;
+          const pdf = (1 / (stats.sd * Math.sqrt(2 * Math.PI))) * Math.exp(-0.5 * z * z);
+          curveX.push(x);
+          curveY.push(pdf * scale);
+        }
+
+        traces.push({
+          type: 'scatter',
+          mode: 'lines',
+          name: 'Ref. Normal (Gauss)',
+          x: curveX,
+          y: curveY,
+          line: { color: '#475569', width: 2, dash: 'dot' },
+          hoverinfo: 'skip'
+        });
+      }
+
+      // Líneas verticales: Mediana, Media, Moda y opcionales ±1s, ±2s, ±3s
+      const shapes = [
+        { type: 'line', x0: stats.median, x1: stats.median, y0: 0, y1: 1, yref: 'paper', line: { color: '#0284c7', width: 2.5 } },
+        { type: 'line', x0: stats.mean, x1: stats.mean, y0: 0, y1: 1, yref: 'paper', line: { color: '#e11d48', width: 2.5, dash: 'dash' } }
+      ];
+
+      const annotations = [
+        { x: stats.median, y: 1.02, yref: 'paper', text: 'Me', showarrow: false, font: { size: 10, color: '#0284c7', weight: 'bold' } },
+        { x: stats.mean, y: 0.94, yref: 'paper', text: 'x̄', showarrow: false, font: { size: 10, color: '#e11d48', weight: 'bold' } }
+      ];
+
+      if (stats.modeInfo.type === 'unimodal') {
+        const mo = stats.modeInfo.values[0];
+        shapes.push({ type: 'line', x0: mo, x1: mo, y0: 0, y1: 1, yref: 'paper', line: { color: '#059669', width: 2, dash: 'dot' } });
+        annotations.push({ x: mo, y: 0.86, yref: 'paper', text: 'Mo', showarrow: false, font: { size: 10, color: '#059669', weight: 'bold' } });
+      }
+
+      if (state.showSixSigmaLines && stats.sd > 0) {
+        [1, 2, 3].forEach((m) => {
+          [stats.mean - m * stats.sd, stats.mean + m * stats.sd].forEach((xv) => {
+            shapes.push({
+              type: 'line', x0: xv, x1: xv, y0: 0, y1: 1, yref: 'paper',
+              line: { color: 'rgba(100, 116, 139, 0.45)', width: 1.2, dash: 'dot' }
+            });
+          });
+        });
+      }
+
+      Plotly.react('plot-histogram', traces, {
+        margin: { l: 50, r: 18, t: 28, b: 44 },
+        paper_bgcolor: '#ffffff',
+        plot_bgcolor: '#ffffff',
+        font: { family: 'Inter, sans-serif', size: 11, color: '#334155' },
+        legend: { orientation: 'h', x: 0, y: 1.12, font: { size: 10.5 } },
+        xaxis: { title: { text: varMeta.label, font: { size: 11 } }, gridcolor: '#f1f5f9' },
+        yaxis: { title: { text: 'Frecuencia (lotes)', font: { size: 11 } }, gridcolor: '#f1f5f9' },
+        shapes,
+        annotations
+      }, { responsive: true, displaylogo: false, modeBarButtonsToRemove: ['lasso2d', 'select2d', 'toImage'] });
+
+      // Tarjeta de Asimetría de Pearson
+      const skewBadge = document.getElementById('skew-badge');
+      const skewNote = document.getElementById('skew-note');
+
+      if (stats.ap2 === null) {
+        document.getElementById('skew-ap2').textContent = 'Indet. (0/0)';
+        document.getElementById('skew-ap1').textContent = 'Indet.';
+        document.getElementById('skew-fisher').textContent = 'Indet.';
+        skewBadge.textContent = 's = 0 (Sin dispersión)';
+        skewBadge.className = 'px-2.5 py-1 rounded-full text-xs font-bold border bg-slate-100 text-slate-600 border-slate-200';
+        skewNote.textContent = 'Todos los datos son iguales (s = 0), por lo que la asimetría de Pearson se indetermina (0/0).';
+      } else {
+        document.getElementById('skew-ap2').textContent = stats.ap2.toFixed(3);
+        document.getElementById('skew-ap1').textContent = stats.ap1 !== null ? stats.ap1.toFixed(3) : 'N/A';
+        document.getElementById('skew-fisher').textContent = stats.fisherSkew !== null ? stats.fisherSkew.toFixed(3) : '—';
+
+        if (stats.ap2 > 0.1) {
+          skewBadge.textContent = 'Asimetría positiva (cola derecha)';
+          skewBadge.className = 'px-2.5 py-1 rounded-full text-xs font-bold border bg-amber-50 text-amber-800 border-amber-200';
+          skewNote.textContent = 'La media supera a la mediana (x̄ > Me): existen terrenos con valores muy altos que estiran la cola hacia la derecha.';
+        } else if (stats.ap2 < -0.1) {
+          skewBadge.textContent = 'Asimetría negativa (cola izquierda)';
+          skewBadge.className = 'px-2.5 py-1 rounded-full text-xs font-bold border bg-sky-50 text-sky-800 border-sky-200';
+          skewNote.textContent = 'La media es menor que la mediana (x̄ < Me): los valores bajos estiran la cola hacia la izquierda.';
+        } else {
+          skewBadge.textContent = 'Aprox. simétrica';
+          skewBadge.className = 'px-2.5 py-1 rounded-full text-xs font-bold border bg-emerald-50 text-emerald-700 border-emerald-200';
+          skewNote.textContent = 'Media y mediana están equilibradas (Aₚ₂ ≈ 0), reflejando una distribución aproximadamente simétrica.';
+        }
+      }
+
+      // Tarjeta de Curtosis
+      const kurtBadge = document.getElementById('kurt-badge');
+      const kurtNote = document.getElementById('kurt-note');
+
+      if (stats.kurtClassic === null) {
+        document.getElementById('kurt-classic').textContent = 'Indet.';
+        document.getElementById('kurt-excess').textContent = 'Indet.';
+        kurtBadge.textContent = 's = 0';
+        kurtBadge.className = 'px-2.5 py-1 rounded-full text-xs font-bold border bg-slate-100 text-slate-600 border-slate-200';
+        kurtNote.textContent = 'Sin dispersión (s = 0) no es posible calcular momentos estandarizados.';
+      } else {
+        document.getElementById('kurt-classic').textContent = stats.kurtClassic.toFixed(2);
+        const exSign = stats.kurtExcess >= 0 ? '+' : '';
+        document.getElementById('kurt-excess').textContent = `${exSign}${stats.kurtExcess.toFixed(2)}`;
+
+        if (stats.kurtClassic > 3.2) {
+          kurtBadge.textContent = 'Leptocúrtica (alta concentración)';
+          kurtBadge.className = 'px-2.5 py-1 rounded-full text-xs font-bold border bg-emerald-50 text-emerald-700 border-emerald-200';
+          kurtNote.textContent = 'Curva apuntada (K > 3): alta concentración de terrenos alrededor del centro con colas pesadas por extremos puntuales.';
+        } else if (stats.kurtClassic >= 2.8) {
+          kurtBadge.textContent = 'Mesocúrtica (similar a normal)';
+          kurtBadge.className = 'px-2.5 py-1 rounded-full text-xs font-bold border bg-sky-50 text-sky-700 border-sky-200';
+          kurtNote.textContent = 'Apuntalamiento cercano a la campana de Gauss estándar (K ≈ 3, exceso ≈ 0).';
+        } else {
+          kurtBadge.textContent = 'Platicúrtica (achatada / dispersa)';
+          kurtBadge.className = 'px-2.5 py-1 rounded-full text-xs font-bold border bg-rose-50 text-rose-700 border-rose-200';
+          kurtNote.textContent = 'Curva achatada (K < 3): los terrenos se reparten de forma amplia y menos concentrada alrededor de la media.';
+        }
+      }
+    }
+
+    function renderSturgesTable(sturges) {
+      document.getElementById('sturges-meta-pill').textContent =
+        `${sturges.k} clases · Amplitud A = ${fmtVarCompact(sturges.amp)}`;
+
+      document.getElementById('sturges-tbody').innerHTML = sturges.rows.map((r) => {
+        const hasPos = r.tags.length > 0;
+        const badges = r.tags.map((t) => {
+          const isPk = t.startsWith('P');
+          const cls = isPk
+            ? 'bg-sky-600 text-white'
+            : 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+          return `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${cls}">${t}</span>`;
+        }).join(' ');
+
+        return `
+          <tr class="${hasPos ? 'bg-sky-50/35' : 'hover:bg-slate-50'}">
+            <td class="py-2.5 px-4 font-mono text-xs text-slate-800 whitespace-nowrap">[${fmtVarCompact(r.li)}, ${fmtVarCompact(r.ls)})</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-slate-600 whitespace-nowrap">${fmtVarCompact(r.mark)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums font-semibold text-slate-800">${r.fi}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums font-bold text-sky-900 bg-sky-50/50">${r.Fi}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-slate-600">${r.hi.toFixed(1)}%</td>
+            <td class="py-2.5 px-3 text-right tabular-nums font-bold text-sky-900 bg-sky-50/50">${r.Hi.toFixed(1)}%</td>
+            <td class="py-2.5 px-4"><div class="flex flex-wrap gap-1">${badges || '<span class="text-slate-300">—</span>'}</div></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderRankingAndConclusion(activeStats) {
+      const summaries = PARROQUIAS.map((pKey) => {
+        const rows = DATASET.filter((d) => d.parroquia === pKey).map((d) => ({
+          id: d.id, parroquia: pKey, parroquiaLabel: PARROQUIA_LABELS[pKey], value: d[state.variable]
+        }));
+        return { key: pKey, label: PARROQUIA_LABELS[pKey], color: PARROQUIA_COLORS[pKey], stats: computeFullStats(rows, state.variable) };
+      });
+
+      const sorted = summaries.slice().sort((a, b) => {
+        if (state.rankingSort === 'median') return a.stats.median - b.stats.median;
+        if (state.rankingSort === 'ric') return a.stats.ric - b.stats.ric;
+        return (a.stats.cv ?? Infinity) - (b.stats.cv ?? Infinity);
+      });
+
+      const tbody = document.getElementById('ranking-tbody');
+      tbody.innerHTML = sorted.map((p, idx) => {
+        const s = p.stats;
+        const isActive = state.parish === p.key;
+        const isLeader = idx === 0;
+        const kurtType = s.kurtClassic === null ? '—'
+          : s.kurtClassic > 3.2 ? 'Leptocúrtica'
+          : s.kurtClassic >= 2.8 ? 'Mesocúrtica'
+          : 'Platicúrtica';
+
+        const rowCls = isActive
+          ? 'bg-sky-50 ring-1 ring-inset ring-sky-400 cursor-pointer'
+          : isLeader
+          ? 'bg-emerald-50/40 hover:bg-emerald-50/70 cursor-pointer'
+          : 'hover:bg-slate-50 cursor-pointer';
+
+        return `
+          <tr class="${rowCls} transition-colors" data-rank-parish="${p.key}">
+            <td class="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.color}"></span>
+                <span>${p.label}</span>
+                ${isLeader ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">#1</span>' : ''}
+              </div>
+            </td>
+            <td class="py-3 px-2.5 text-right tabular-nums text-slate-600">${s.n}</td>
+            <td class="py-3 px-2.5 text-right tabular-nums text-slate-700 whitespace-nowrap">${fmtVarCompact(s.mean)}</td>
+            <td class="py-3 px-2.5 text-right tabular-nums font-bold text-slate-900 whitespace-nowrap">${fmtVarCompact(s.median)}</td>
+            <td class="py-3 px-2.5 text-right tabular-nums text-slate-600 whitespace-nowrap">${fmtVarCompact(s.sd)}</td>
+            <td class="py-3 px-2.5 text-right tabular-nums font-extrabold ${state.rankingSort === 'cv' ? 'text-emerald-700 bg-emerald-50/40' : 'text-slate-900'}">${s.cv !== null ? s.cv.toFixed(1) + '%' : '—'}</td>
+            <td class="py-3 px-2.5 text-right tabular-nums ${state.rankingSort === 'ric' ? 'font-bold text-sky-800 bg-sky-50/40' : 'text-slate-700'} whitespace-nowrap">${fmtVarCompact(s.ric)}</td>
+            <td class="py-3 px-2.5 text-right tabular-nums text-slate-700">${s.outliers.length}</td>
+            <td class="py-3 px-2.5 text-right tabular-nums text-slate-700">${s.ap2 !== null ? s.ap2.toFixed(2) : '—'}</td>
+            <td class="py-3 px-2.5 text-right tabular-nums text-slate-700">${s.kurtClassic !== null ? s.kurtClassic.toFixed(2) : '—'}</td>
+            <td class="py-3 px-4 text-xs font-semibold text-slate-700 whitespace-nowrap">${kurtType}</td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('tr[data-rank-parish]').forEach((tr) => {
+        tr.addEventListener('click', () => {
+          state.parish = tr.getAttribute('data-rank-parish');
+          resetWorkingSample();
+          renderAll();
+          document.getElementById('top-anchor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      // Conclusión dinámica descriptiva
+      const bestCv = summaries.slice().sort((a, b) => (a.stats.cv ?? Infinity) - (b.stats.cv ?? Infinity))[0];
+      const bestRic = summaries.slice().sort((a, b) => a.stats.ric - b.stats.ric)[0];
+      const varLabel = VAR_META[state.variable].label;
+      const scopeName = state.parish === 'ALL' ? 'el conjunto global (195 lotes)' : PARROQUIA_LABELS[state.parish];
+      const gapPct = activeStats.median > 0 ? Math.abs(((activeStats.mean - activeStats.median) / activeStats.median) * 100) : 0;
+
+      const shapeDesc = activeStats.ap2 === null
+        ? 'sin dispersión'
+        : activeStats.ap2 > 0.1
+        ? `asimetría positiva (Aₚ₂ = ${activeStats.ap2.toFixed(2)})`
+        : activeStats.ap2 < -0.1
+        ? `asimetría negativa (Aₚ₂ = ${activeStats.ap2.toFixed(2)})`
+        : `distribución aproximadamente simétrica (Aₚ₂ = ${activeStats.ap2.toFixed(2)})`;
+
+      const kurtDesc = activeStats.kurtClassic === null
+        ? ''
+        : activeStats.kurtClassic > 3.2
+        ? `y forma <strong>leptocúrtica</strong> (K = ${activeStats.kurtClassic.toFixed(2)})`
+        : activeStats.kurtClassic >= 2.8
+        ? `y forma <strong>mesocúrtica</strong> (K = ${activeStats.kurtClassic.toFixed(2)})`
+        : `y forma <strong>platicúrtica</strong> (K = ${activeStats.kurtClassic.toFixed(2)})`;
+
+      document.getElementById('conclusion-badge').textContent = `${varLabel} · ${scopeName}`;
+      document.getElementById('dynamic-conclusion').innerHTML = `
+        Para <strong class="text-slate-900">${varLabel}</strong>, la parroquia más controlada en términos relativos es
+        <strong class="text-emerald-700">${bestCv.label}</strong> (menor <strong class="text-emerald-700">CV = ${bestCv.stats.cv.toFixed(1)}%</strong>),
+        mientras que la caja más compacta corresponde a <strong class="text-sky-700">${bestRic.label}</strong> (RIC = ${fmtVarCompact(bestRic.stats.ric)}).
+        En la selección actual (<strong class="text-slate-900">${scopeName}</strong>), la mediana es <strong>${fmtVar(activeStats.median)}</strong> frente a una media de
+        <strong>${fmtVar(activeStats.mean)}</strong> (una brecha del <strong>${gapPct.toFixed(1)}%</strong> influida por ${activeStats.outliers.length} ${activeStats.outliers.length === 1 ? 'atípico' : 'atípicos'}),
+        presentando ${shapeDesc} ${kurtDesc}.
+      `;
+    }
+
+    // =========================================================================
+    // 7. ORQUESTACIÓN PRINCIPAL Y EVENTOS
+    // =========================================================================
+    function renderAll() {
+      renderControls();
+      const stats = computeFullStats(state.workingItems, state.variable);
+      if (!stats) return;
+
+      const pkVal = calcQuantile(stats.sorted, state.percentileK / 100);
+      const sturges = buildSturgesTable(stats.sorted, stats.q1, stats.q2, stats.q3, pkVal, state.percentileK);
+
+      updateSimulatorBanner(stats);
+      renderCentralTendency(stats, sturges);
+      renderDispersionAndSixSigma(stats);
+      renderBoxplots();
+      renderQuartilesAndPercentile(stats);
+      renderHistogramAndShape(stats, sturges);
+      renderSturgesTable(sturges);
+      renderRankingAndConclusion(stats);
+    }
+
+    function bindEvents() {
+      // Selector de variable
+      document.querySelectorAll('.var-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.variable = btn.getAttribute('data-var');
+          resetWorkingSample();
+          renderAll();
+        });
+      });
+
+      // Simulador de atípicos -> mediana
+      document.getElementById('btn-replace-outliers').addEventListener('click', applyOutlierReplacementPass);
+      document.getElementById('btn-reset-outliers').addEventListener('click', () => {
+        resetWorkingSample();
+        renderAll();
+      });
+
+      // Toggle escala logarítmica en boxplots
+      document.getElementById('toggle-log-box').addEventListener('change', (e) => {
+        state.logBoxplot = e.target.checked;
+        renderBoxplots();
+      });
+
+      // Slider y presets de Percentil Pk
+      document.getElementById('slider-pk').addEventListener('input', (e) => {
+        state.percentileK = Number(e.target.value);
+        const stats = computeFullStats(state.workingItems, state.variable);
+        const pkVal = renderQuartilesAndPercentile(stats);
+        const sturges = buildSturgesTable(stats.sorted, stats.q1, stats.q2, stats.q3, pkVal, state.percentileK);
+        renderSturgesTable(sturges);
+      });
+
+      document.querySelectorAll('.pk-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.percentileK = Number(btn.getAttribute('data-pk'));
+          document.getElementById('slider-pk').value = state.percentileK;
+          const stats = computeFullStats(state.workingItems, state.variable);
+          const pkVal = renderQuartilesAndPercentile(stats);
+          const sturges = buildSturgesTable(stats.sorted, stats.q1, stats.q2, stats.q3, pkVal, state.percentileK);
+          renderSturgesTable(sturges);
+        });
+      });
+
+      // Toggle bandas Six Sigma en histograma
+      document.getElementById('toggle-six-sigma-lines').addEventListener('change', (e) => {
+        state.showSixSigmaLines = e.target.checked;
+        const stats = computeFullStats(state.workingItems, state.variable);
+        const pkVal = calcQuantile(stats.sorted, state.percentileK / 100);
+        const sturges = buildSturgesTable(stats.sorted, stats.q1, stats.q2, stats.q3, pkVal, state.percentileK);
+        renderHistogramAndShape(stats, sturges);
+      });
+
+      // Ordenamiento del ranking de parroquias
+      document.querySelectorAll('.rank-sort-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.rankingSort = btn.getAttribute('data-rank-sort');
+          renderControls();
+          const stats = computeFullStats(state.workingItems, state.variable);
+          renderRankingAndConclusion(stats);
+        });
+      });
+
+      window.addEventListener('resize', () => {
+        ['plot-boxplots', 'plot-histogram'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el && el.data) {
+            try { Plotly.Plots.resize(el); } catch (_err) {}
+          }
+        });
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      resetWorkingSample();
+      bindEvents();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
