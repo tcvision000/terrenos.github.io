@@ -28,10 +28,10 @@
 <body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-emerald-100 selection:text-emerald-900">
 
   <!-- ===================================================================== -->
-  <!-- 1. BARRA SUPERIOR FIJA DE NAVEGACIÓN                                  -->
+  <!-- 1. BARRA SUPERIOR FIJA DE NAVEGACIÓN (UNIFICADA EN LOS 4 MÓDULOS)     -->
   <!-- ===================================================================== -->
-  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2.5">
         <span class="inline-flex items-center gap-2 text-sm font-bold text-slate-900">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 ring-4 ring-emerald-100"></span>
@@ -43,16 +43,28 @@
       </div>
 
       <nav class="flex flex-wrap items-center gap-2" aria-label="Navegación rápida de módulos">
+        <span
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900 bg-slate-100 border border-slate-300 whitespace-nowrap"
+        >
+          Inicio
+        </span>
         <a
           href="mapa.html"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition whitespace-nowrap"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition whitespace-nowrap"
         >
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
           Explorador y Mapa
         </a>
         <a
+          href="estadistica.html"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition whitespace-nowrap"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-600"></span>
+          Estadística Descriptiva
+        </a>
+        <a
           href="regresion.html"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition whitespace-nowrap"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition whitespace-nowrap"
         >
           <span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
           Regresión Lineal 3D
@@ -83,7 +95,7 @@
 
           <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
             Este proyecto analiza una base depurada de <strong class="text-slate-900">195 terrenos en venta</strong> distribuidos en
-            <strong class="text-slate-900">7 parroquias del Azuay</strong> para responder dos preguntas concretas: en qué sectores se encuentran los terrenos más económicos (según precio por m², desembolso total, metraje e infraestructura) y qué tan bien explica la extensión del lote su valor comercial mediante modelos de regresión lineal simple construidos por parroquia.
+            <strong class="text-slate-900">7 parroquias del Azuay</strong> desde tres enfoques integrados: exploración geográfica por sector e infraestructura, estadística descriptiva completa (tendencia central, dispersión, CV%, boxplots, percentiles, asimetría y curtosis) y modelado de regresión lineal simple con superficie 3D de error por parroquia.
           </p>
         </div>
       </div>
@@ -95,16 +107,16 @@
           <p class="text-xs text-slate-500 leading-snug">Base real depurada (Valor / Metraje recalculado)</p>
         </article>
 
-        <article class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 space-y-1">
-          <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Cobertura Geográfica</p>
-          <p class="text-xl font-extrabold text-slate-900">7 parroquias</p>
-          <p class="text-xs text-slate-500 leading-snug">6 en Cuenca (urbanas y rurales) + Santa Isabel</p>
-        </article>
-
         <article class="bg-white border border-emerald-200/80 rounded-2xl shadow-sm p-5 space-y-1">
           <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">Más económico</p>
           <p class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">Santa Isabel / Tarqui</p>
           <p class="text-xs text-emerald-700 font-medium leading-snug">$43.64/m² prom. (Santa Isabel) · $35.67/m² med. (Tarqui)</p>
+        </article>
+
+        <article class="bg-white border border-sky-200/80 rounded-2xl shadow-sm p-5 space-y-1">
+          <p class="text-xs font-bold uppercase tracking-wider text-sky-700">Descriptiva y Control</p>
+          <p class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">CV%, Boxplot y Forma</p>
+          <p class="text-xs text-sky-700 font-medium leading-snug">Medias, Q1–Q3, Pk, atípicos, Ap, curtosis y Six Sigma</p>
         </article>
 
         <article class="bg-white border border-indigo-200/80 rounded-2xl shadow-sm p-5 space-y-1">
@@ -116,7 +128,7 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- 3. SECCIÓN PRINCIPAL DE ELECCIÓN DE MÓDULO                          -->
+    <!-- 3. SECCIÓN PRINCIPAL DE ELECCIÓN DE MÓDULO (3 TARJETAS)             -->
     <!-- =================================================================== -->
     <section class="space-y-4" aria-label="Selección de módulo interactivo">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
@@ -125,23 +137,23 @@
             Elige la sección que deseas explorar
           </h2>
           <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-            El estudio está organizado en dos herramientas interactivas independientes que comparten la misma base depurada.
+            El estudio está organizado en tres módulos interactivos que comparten la misma base depurada de 195 lotes.
           </p>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- TARJETA 1: EXPLORADOR GEOGRÁFICO Y DE PARÁMETROS (mapa.html) -->
         <article class="group bg-white border border-slate-200/80 hover:border-emerald-300 rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between overflow-hidden">
           <div class="h-1.5 w-full bg-emerald-600"></div>
 
-          <div class="p-6 sm:p-7 space-y-5 flex-1 flex flex-col justify-between">
+          <div class="p-6 space-y-5 flex-1 flex flex-col justify-between">
             <div class="space-y-4">
               <div class="flex items-center justify-between gap-3">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  Sección 01 · Análisis Descriptivo y Mapa
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Sección 01 · Mapa y Catálogo
                 </span>
-                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center justify-center shrink-0">
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center justify-center shrink-0">
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                   </svg>
@@ -149,49 +161,49 @@
               </div>
 
               <div class="space-y-2">
-                <h3 class="text-xl font-extrabold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                <h3 class="text-lg font-extrabold text-slate-900 group-hover:text-emerald-700 transition-colors leading-snug">
                   Explorador Geográfico y de Parámetros
                 </h3>
-                <p class="text-sm text-slate-600 leading-relaxed">
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
                   Compara sectores sobre el mapa, filtra por servicios e infraestructura y revisa cada uno de los 195 lotes con su enlace original.
                 </p>
               </div>
 
-              <ul class="space-y-2.5 text-xs sm:text-sm text-slate-600 pt-1">
-                <li class="flex items-start gap-2.5">
+              <ul class="space-y-2 text-xs text-slate-600 pt-1">
+                <li class="flex items-start gap-2">
                   <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
-                  <span>Mapa interactivo con polígonos por parroquia (OpenStreetMap) y enfoque automático.</span>
+                  <span>Polígonos por parroquia (OpenStreetMap) y enfoque automático.</span>
                 </li>
-                <li class="flex items-start gap-2.5">
+                <li class="flex items-start gap-2">
                   <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
-                  <span>Filtros sincronizados: servicios básicos, zona rural/urbana, alcantarillado, topografía, presupuesto y metraje.</span>
+                  <span>Filtros por servicios básicos, zona, alcantarillado, topografía y presupuesto.</span>
                 </li>
-                <li class="flex items-start gap-2.5">
+                <li class="flex items-start gap-2">
                   <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
-                  <span>Alternancia en vivo entre Promedio $/m², Mediana $/m² y $/m² Ponderado.</span>
+                  <span>Promedio $/m², Mediana $/m² y $/m² Ponderado en vivo.</span>
                 </li>
-                <li class="flex items-start gap-2.5">
+                <li class="flex items-start gap-2">
                   <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
-                  <span>Catálogo individual de los 195 terrenos con búsqueda, ordenamiento y enlaces a anuncios.</span>
+                  <span>Catálogo individual de los 195 terrenos con enlaces directos.</span>
                 </li>
               </ul>
             </div>
 
-            <div class="pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-              <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap">
+            <div class="pt-4 border-t border-slate-100 space-y-2.5">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium bg-slate-100 text-slate-500 border border-slate-200">
                 Archivo: mapa.html
               </span>
               <a
                 href="mapa.html"
-                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] transition shadow-sm whitespace-nowrap shrink-0"
+                class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] transition shadow-sm whitespace-nowrap"
               >
                 Entrar al Explorador y Mapa →
               </a>
@@ -199,17 +211,85 @@
           </div>
         </article>
 
-        <!-- TARJETA 2: LABORATORIO DE REGRESIÓN LINEAL 3D (regresion.html) -->
+        <!-- TARJETA 2: ESTADÍSTICA DESCRIPTIVA Y CONTROL (estadistica.html) -->
+        <article class="group bg-white border border-slate-200/80 hover:border-sky-300 rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between overflow-hidden">
+          <div class="h-1.5 w-full bg-sky-600"></div>
+
+          <div class="p-6 space-y-5 flex-1 flex flex-col justify-between">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between gap-3">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                  Sección 02 · Descriptiva y Boxplots
+                </span>
+                <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 border border-sky-200/80 flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                  </svg>
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <h3 class="text-lg font-extrabold text-slate-900 group-hover:text-sky-700 transition-colors leading-snug">
+                  Estadística Descriptiva, Boxplots y Forma
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Analiza la tendencia central, dispersión, posición y forma de cada parroquia y compara qué variable está más controlada.
+                </p>
+              </div>
+
+              <ul class="space-y-2 text-xs text-slate-600 pt-1">
+                <li class="flex items-start gap-2">
+                  <svg class="w-4 h-4 text-sky-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                  <span>Media aritmética, mediana, moda, media geométrica y media armónica.</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <svg class="w-4 h-4 text-sky-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                  <span>Varianza, desviación estándar, CV% por parroquia/variable y chequeo Six Sigma (±3s).</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <svg class="w-4 h-4 text-sky-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                  <span>Boxplots comparativos, Q1–Q3, RIC, percentil Pk (1–99) y reemplazo iterativo de atípicos.</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <svg class="w-4 h-4 text-sky-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                  <span>Tabla de frecuencias acumuladas (Sturges), asimetría de Pearson (Ap) y curtosis.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 space-y-2.5">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium bg-slate-100 text-slate-500 border border-slate-200">
+                Archivo: estadistica.html
+              </span>
+              <a
+                href="estadistica.html"
+                class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 active:scale-[0.98] transition shadow-sm whitespace-nowrap"
+              >
+                Entrar a Estadística Descriptiva →
+              </a>
+            </div>
+          </div>
+        </article>
+
+        <!-- TARJETA 3: LABORATORIO DE REGRESIÓN LINEAL 3D (regresion.html) -->
         <article class="group bg-white border border-slate-200/80 hover:border-indigo-300 rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between overflow-hidden">
           <div class="h-1.5 w-full bg-indigo-600"></div>
 
-          <div class="p-6 sm:p-7 space-y-5 flex-1 flex flex-col justify-between">
+          <div class="p-6 space-y-5 flex-1 flex flex-col justify-between">
             <div class="space-y-4">
               <div class="flex items-center justify-between gap-3">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                  Sección 02 · Modelado Matemático 3D
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  Sección 03 · Modelado 3D
                 </span>
-                <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/80 flex items-center justify-center shrink-0">
+                <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/80 flex items-center justify-center shrink-0">
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
                   </svg>
@@ -217,49 +297,49 @@
               </div>
 
               <div class="space-y-2">
-                <h3 class="text-xl font-extrabold text-slate-900 group-hover:text-indigo-700 transition-colors">
+                <h3 class="text-lg font-extrabold text-slate-900 group-hover:text-indigo-700 transition-colors leading-snug">
                   Regresión Lineal Simple y Costo J(θ₀, θ₁)
                 </h3>
-                <p class="text-sm text-slate-600 leading-relaxed">
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
                   Explora un modelo matemático propio por cada parroquia para medir la relación entre extensión (x) y valor del terreno (y).
                 </p>
               </div>
 
-              <ul class="space-y-2.5 text-xs sm:text-sm text-slate-600 pt-1">
-                <li class="flex items-start gap-2.5">
+              <ul class="space-y-2 text-xs text-slate-600 pt-1">
+                <li class="flex items-start gap-2">
                   <svg class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
-                  <span>Superficie 3D interactiva del Error Cuadrático Medio J(θ₀, θ₁) y curvas 2D J(θ₀) y J(θ₁).</span>
+                  <span>Superficie 3D del Error Cuadrático Medio J(θ₀, θ₁) y curvas 2D J(θ₀) y J(θ₁).</span>
                 </li>
-                <li class="flex items-start gap-2.5">
+                <li class="flex items-start gap-2">
                   <svg class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
                   <span>Sliders en vivo para ajustar θ₀ y θ₁ o saltar directo al mínimo óptimo.</span>
                 </li>
-                <li class="flex items-start gap-2.5">
+                <li class="flex items-start gap-2">
                   <svg class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
-                  <span>Métricas estadísticas completas: Covarianza Cov(x,y), Pearson (r), R² y RMSE.</span>
+                  <span>Covarianza Cov(x,y), correlación de Pearson (r), R² y RMSE.</span>
                 </li>
-                <li class="flex items-start gap-2.5">
+                <li class="flex items-start gap-2">
                   <svg class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
-                  <span>Barra de recorrido (mínimo a máximo) para ver el EMC individual de cada lote y recorte IQR de atípicos.</span>
+                  <span>Barra de recorrido (mínimo a máximo) para EMC individual y recorte IQR.</span>
                 </li>
               </ul>
             </div>
 
-            <div class="pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-              <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap">
+            <div class="pt-4 border-t border-slate-100 space-y-2.5">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium bg-slate-100 text-slate-500 border border-slate-200">
                 Archivo: regresion.html
               </span>
               <a
                 href="regresion.html"
-                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] transition shadow-sm whitespace-nowrap shrink-0"
+                class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] transition shadow-sm whitespace-nowrap"
               >
                 Entrar a Regresión Lineal 3D →
               </a>
@@ -276,38 +356,48 @@
       <div class="space-y-1">
         <h2 class="text-xl font-extrabold tracking-tight text-slate-900">¿De qué trata el estudio?</h2>
         <p class="text-xs sm:text-sm text-slate-500">
-          Flujo metodológico aplicado desde la depuración de anuncios reales hasta el modelado estadístico por sector.
+          Flujo metodológico aplicado desde la depuración de anuncios reales hasta el diagnóstico descriptivo y el modelado predictivo.
         </p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <article class="rounded-2xl bg-slate-50/80 border border-slate-200/80 p-5 space-y-2.5">
           <div class="flex items-center gap-2.5">
-            <span class="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-extrabold flex items-center justify-center">01</span>
-            <h3 class="text-sm font-bold text-slate-900">Recolección y depuración</h3>
+            <span class="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-extrabold flex items-center justify-center shrink-0">01</span>
+            <h3 class="text-sm font-bold text-slate-900">Depuración</h3>
           </div>
-          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            Se reunieron 195 anuncios inmobiliarios reales y se recalculó <code class="px-1 py-0.5 rounded bg-white border border-slate-200 text-slate-700 font-semibold text-xs">Valor / Metraje</code> en toda la base para corregir errores de digitación (como valores inflados en El Batán) y estandarizar etiquetas.
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Se reunieron 195 anuncios reales y se recalculó <code class="px-1 py-0.5 rounded bg-white border border-slate-200 text-slate-700 font-semibold">Valor / Metraje</code> para corregir errores de digitación y estandarizar etiquetas.
           </p>
         </article>
 
         <article class="rounded-2xl bg-slate-50/80 border border-slate-200/80 p-5 space-y-2.5">
           <div class="flex items-center gap-2.5">
-            <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center">02</span>
-            <h3 class="text-sm font-bold text-slate-900">Exploración comparativa</h3>
+            <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">02</span>
+            <h3 class="text-sm font-bold text-slate-900">Exploración espacial</h3>
           </div>
-          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            Se contrastaron promedios, medianas y precios ponderados por parroquia para separar el efecto del tamaño del lote (fincas grandes en Tarqui vs. lotes compactos en Santa Isabel y El Batán).
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Se contrastaron precios unitarios y atributos de infraestructura por parroquia en el mapa para separar fincas rurales de lotes urbanos compactos.
           </p>
         </article>
 
         <article class="rounded-2xl bg-slate-50/80 border border-slate-200/80 p-5 space-y-2.5">
           <div class="flex items-center gap-2.5">
-            <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center">03</span>
+            <span class="w-7 h-7 rounded-lg bg-sky-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">03</span>
+            <h3 class="text-sm font-bold text-slate-900">Descriptiva y control</h3>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Se miden dispersión relativa (CV%), posición (cuartiles, Pk, boxplots), frecuencia acumulada, atípicos, asimetría de Pearson y curtosis.
+          </p>
+        </article>
+
+        <article class="rounded-2xl bg-slate-50/80 border border-slate-200/80 p-5 space-y-2.5">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">04</span>
             <h3 class="text-sm font-bold text-slate-900">Regresión por parroquia</h3>
           </div>
-          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            Al mezclar las 7 zonas el ajuste global es muy bajo (<strong>R² = 0.088</strong>); separar un modelo por parroquia revela relaciones mucho más claras y permite evaluar el error de cada terreno.
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Al mezclar las 7 zonas el ajuste global es muy bajo (<strong>R² = 0.088</strong>); separar un modelo por parroquia revela relaciones más claras y su EMC real.
           </p>
         </article>
       </div>
@@ -380,10 +470,11 @@
 
       <div class="px-5 sm:px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
         <p>
-          <strong class="text-slate-700">*</strong> Presencia de lotes extremos (macrolotes de 28,000 m² en San Joaquín y un lote de $2.62M en Ricaurte) evaluables en vivo con el recorte <strong>IQR</strong> dentro de la sección de Regresión Lineal.
+          <strong class="text-slate-700">*</strong> Presencia de lotes extremos (macrolotes de 28,000 m² en San Joaquín y un lote de $2.62M en Ricaurte) evaluables en vivo con los boxplots y el recorte <strong>IQR</strong>.
         </p>
-        <div class="flex items-center gap-3 shrink-0 font-semibold">
+        <div class="flex flex-wrap items-center gap-3 shrink-0 font-semibold">
           <a href="mapa.html" class="text-emerald-700 hover:text-emerald-800 hover:underline whitespace-nowrap">Ver mapa →</a>
+          <a href="estadistica.html" class="text-sky-700 hover:text-sky-800 hover:underline whitespace-nowrap">Ver descriptiva →</a>
           <a href="regresion.html" class="text-indigo-700 hover:text-indigo-800 hover:underline whitespace-nowrap">Ver modelos 3D →</a>
         </div>
       </div>
@@ -398,12 +489,19 @@
           Estudio Estadístico de Terrenos — Cuenca y Santa Isabel · Estadística Analítica
         </p>
         <p>
-          Estructura del repositorio: <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">index.html</code>, <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">mapa.html</code> y <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">regresion.html</code>.
+          Estructura del repositorio:
+          <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">index.html</code>,
+          <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">mapa.html</code>,
+          <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">estadistica.html</code> y
+          <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">regresion.html</code>.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2 shrink-0">
         <a href="mapa.html" class="px-3 py-1.5 rounded-xl font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition whitespace-nowrap">
           Explorador y Mapa
+        </a>
+        <a href="estadistica.html" class="px-3 py-1.5 rounded-xl font-semibold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition whitespace-nowrap">
+          Estadística Descriptiva
         </a>
         <a href="regresion.html" class="px-3 py-1.5 rounded-xl font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition whitespace-nowrap">
           Regresión Lineal 3D
