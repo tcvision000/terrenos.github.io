@@ -29,6 +29,47 @@
 </head>
 
 <body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-emerald-100 selection:text-emerald-900">
+  <!-- ===================================================================== -->
+  <!-- BARRA SUPERIOR FIJA DE NAVEGACIÓN (UNIFICADA EN LOS 4 MÓDULOS)        -->
+  <!-- ===================================================================== -->
+  <nav class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80" aria-label="Navegación entre módulos">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <a href="index.html" class="inline-flex items-center gap-2 text-sm font-bold text-slate-900 hover:text-indigo-700 transition">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 ring-4 ring-emerald-100"></span>
+        Estudio de Terrenos · Azuay, Ecuador
+      </a>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <a
+          href="index.html"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition whitespace-nowrap"
+        >
+          Inicio
+        </a>
+        <a
+          href="mapa.html"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition whitespace-nowrap"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+          Explorador y Mapa
+        </a>
+        <a
+          href="estadistica.html"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition whitespace-nowrap"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-600"></span>
+          Estadística Descriptiva
+        </a>
+        <span
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-indigo-800 bg-indigo-50 border border-indigo-300 whitespace-nowrap"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
+          Regresión Lineal 3D
+        </span>
+      </div>
+    </div>
+  </nav>
+
   <!-- Contenedor principal -->
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
@@ -55,18 +96,12 @@
           </p>
         </div>
 
-        <!-- Enlace de retorno al mapa + botón restablecer óptimo -->
+        <!-- Botón restablecer óptimo -->
         <div class="flex flex-wrap items-center gap-2.5">
-          <a
-            href="index.html"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition shadow-sm"
-          >
-            ← Volver al Mapa (index.html)
-          </a>
           <button
             id="btn-reset-header"
             type="button"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] transition shadow-sm cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] transition shadow-sm cursor-pointer whitespace-nowrap"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
